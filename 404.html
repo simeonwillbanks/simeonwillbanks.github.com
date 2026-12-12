@@ -15,23 +15,22 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
     :root {
-      --bg: #ecf2f4;
-      --bg-glow: #f7fbfc;
+      --ambient-hue: 198;
+      --contour-rot: 0deg;
+      --bg: hsl(var(--ambient-hue), 24%, 93%);
       --ink: #0d2430;
-      --muted: #5a7684;
+      --muted: #55707d;
       --focus: #1c6b82;
-      --swell-hue: 192;
-      --swell-alpha: 0.085;
+      --contour-alpha: 0.14;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #061016;
-        --bg-glow: #0b1c26;
+        --bg: hsl(var(--ambient-hue), 44%, 6%);
         --ink: #deeff3;
         --muted: #7c9eab;
         --focus: #7bd0de;
-        --swell-alpha: 0.11;
+        --contour-alpha: 0.18;
       }
     }
 
@@ -55,7 +54,6 @@
       align-items: center;
       justify-content: center;
       background-color: var(--bg);
-      background-image: radial-gradient(circle at 50% 42%, var(--bg-glow) 0%, var(--bg) 72%);
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       padding: 2rem;
       gap: 2.25rem;
@@ -64,34 +62,49 @@
       transition: background-color 0.4s ease;
     }
 
-    /* Subtle ambient ocean wash unifying 404 with the home canvas */
-    .ocean-swell {
+    /* Crisp bathymetric contour rings (zero blur, matching index.html print language) */
+    .contour-bg {
       position: absolute;
-      width: min(88vw, 720px);
-      height: min(74vh, 580px);
-      border-radius: 56% 44% 62% 38% / 48% 58% 42% 52%;
-      background: radial-gradient(
-        circle at 42% 40%,
-        hsla(var(--swell-hue), 64%, 48%, var(--swell-alpha)) 0%,
-        hsla(var(--swell-hue), 58%, 42%, 0) 72%
-      );
+      width: min(115vw, 960px);
+      height: min(115vw, 960px);
       pointer-events: none;
-      filter: blur(22px);
-      animation: swellDrift 18s ease-in-out infinite alternate;
+      opacity: var(--contour-alpha);
     }
 
-    @keyframes swellDrift {
+    .contour-bg path {
+      fill: none;
+      stroke: hsl(var(--ambient-hue), 48%, 48%);
+      stroke-width: 1.1;
+      stroke-linecap: round;
+      transform-origin: center;
+      animation: contourBreath 24s ease-in-out infinite alternate;
+    }
+
+    .contour-bg path:nth-child(2) {
+      animation-delay: -6s;
+    }
+
+    .contour-bg path:nth-child(3) {
+      animation-delay: -12s;
+    }
+
+    .contour-bg path:nth-child(4) {
+      animation-delay: -18s;
+    }
+
+    @keyframes contourBreath {
       0% {
-        transform: translate3d(-2%, -1%, 0) scale(1) rotate(0deg);
+        transform: scale(0.985) rotate(calc(var(--contour-rot) - 1.5deg));
       }
       100% {
-        transform: translate3d(2%, 1.5%, 0) scale(1.06) rotate(8deg);
+        transform: scale(1.015) rotate(calc(var(--contour-rot) + 1.5deg));
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .ocean-swell {
+      .contour-bg path {
         animation: none;
+        transform: rotate(var(--contour-rot));
       }
     }
 
@@ -165,7 +178,12 @@
 </head>
 
 <body>
-  <div class="ocean-swell" aria-hidden="true"></div>
+  <svg class="contour-bg" viewBox="0 0 600 600" aria-hidden="true">
+    <path d="M300,52 C432,54 538,142 544,274 C550,404 452,534 316,544 C180,554 62,456 58,318 C54,182 166,50 300,52 Z" />
+    <path d="M302,110 C402,114 484,184 488,284 C492,386 416,478 310,486 C206,494 116,416 114,312 C112,206 200,106 302,110 Z" />
+    <path d="M304,168 C374,174 428,224 432,292 C436,362 380,424 308,428 C236,432 172,374 170,302 C168,230 232,162 304,168 Z" />
+    <path d="M304,226 C346,230 378,260 380,300 C382,340 348,374 306,376 C264,378 228,342 226,300 C224,258 262,222 304,226 Z" />
+  </svg>
   <div class="error-group">
     <h1 class="error-code">404</h1>
     <p class="error-message">File not found</p>
@@ -174,16 +192,12 @@
 
   <script>
     (() => {
-      const oceanHues = [
-        { h: 205, s: 64, l: 26 }, // abyssal navy
-        { h: 198, s: 60, l: 30 }, // deep pelagic
-        { h: 190, s: 56, l: 32 }, // ocean teal
-        { h: 181, s: 50, l: 34 }, // lagoon
-        { h: 174, s: 52, l: 35 }, // sea glass
-        { h: 191, s: 64, l: 35 }, // sunlit shallow
-        { h: 166, s: 44, l: 32 }, // kelp jade
-        { h: 211, s: 46, l: 33 }, // storm slate
-        { h: 184, s: 62, l: 34 }  // seafoam crest
+      const editions = [
+        { hue: 201, l: 30, s: 56 },
+        { hue: 218, l: 32, s: 48 },
+        { hue: 174, l: 30, s: 46 },
+        { hue: 190, l: 31, s: 52 },
+        { hue: 196, l: 31, s: 52 }
       ];
 
       function mulberry32(seed) {
@@ -210,26 +224,27 @@
         const minutes = now.getMinutes() + now.getSeconds() / 60;
         const hours = now.getHours() + minutes / 60;
         return {
-          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 5,
-          hueShift: Math.sin((hours / 24) * Math.PI * 2) * 9
+          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 3.5,
+          hueShift: Math.sin((hours / 24) * Math.PI * 2) * 7
         };
       }
 
       const rand = mulberry32(getDateSeed());
-      const baseColor = oceanHues[Math.floor(rand() * oceanHues.length)];
+      const edition = editions[Math.floor(rand() * editions.length)];
+      const contourRot = (rand() * 360).toFixed(1);
       const errorCode = document.querySelector('.error-code');
       const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
 
       function applyColor() {
         const { lightShift, hueShift } = getClockMood();
-        const h = (baseColor.h + hueShift + 360) % 360;
+        const h = (edition.hue + hueShift + 360) % 360;
         const isDark = darkScheme.matches;
-        // Strict contrast bounds: 20-36% in light mode, 54-74% in dark mode
-        const targetL = isDark ? baseColor.l + 30 : baseColor.l;
+        const targetL = isDark ? edition.l + 32 : edition.l;
         const l = Math.max(isDark ? 54 : 20, Math.min(isDark ? 74 : 36, targetL + lightShift));
 
-        document.documentElement.style.setProperty('--swell-hue', h.toFixed(1));
-        errorCode.style.color = `hsl(${h.toFixed(1)}, ${baseColor.s}%, ${l.toFixed(1)}%)`;
+        document.documentElement.style.setProperty('--ambient-hue', edition.hue);
+        document.documentElement.style.setProperty('--contour-rot', `${contourRot}deg`);
+        errorCode.style.color = `hsl(${h.toFixed(1)}, ${edition.s}%, ${l.toFixed(1)}%)`;
       }
 
       applyColor();

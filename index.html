@@ -19,29 +19,27 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
     :root {
-      --ambient-hue: 196;
-      --bg: hsl(var(--ambient-hue), 28%, 94%);
-      --bg-glow: hsl(var(--ambient-hue), 40%, 98%);
+      --ambient-hue: 198;
+      --bg: hsl(var(--ambient-hue), 24%, 93%);
       --ink: #0d2430;
-      --muted: #5a7684;
+      --muted: #55707d;
       --focus: #1c6b82;
-      --frame-border: rgba(13, 36, 48, 0.1);
+      --frame-border: rgba(13, 36, 48, 0.12);
       --frame-shadow:
-        0 1px 2px rgba(7, 25, 36, 0.08),
-        0 24px 60px -18px rgba(9, 36, 50, 0.24);
+        0 1px 2px rgba(7, 25, 36, 0.06),
+        0 18px 46px -18px rgba(9, 36, 50, 0.2);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: hsl(var(--ambient-hue), 56%, 5%);
-        --bg-glow: hsl(var(--ambient-hue), 52%, 10%);
+        --bg: hsl(var(--ambient-hue), 44%, 6%);
         --ink: #deeff3;
         --muted: #7c9eab;
         --focus: #7bd0de;
         --frame-border: rgba(178, 226, 232, 0.14);
         --frame-shadow:
-          0 2px 4px rgba(0, 0, 0, 0.35),
-          0 30px 76px -18px rgba(0, 0, 0, 0.78);
+          0 2px 4px rgba(0, 0, 0, 0.3),
+          0 24px 60px -18px rgba(0, 0, 0, 0.72);
       }
     }
 
@@ -64,7 +62,6 @@
       flex-direction: column;
       align-items: center;
       background-color: var(--bg);
-      background-image: radial-gradient(ellipse 90% 80% at 50% 42%, var(--bg-glow) 0%, var(--bg) 78%);
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       padding: 0.75rem;
       gap: 0.875rem;
@@ -80,22 +77,10 @@
       border: 1px solid var(--frame-border);
       border-radius: 26px;
       overflow: hidden;
-      background-color: #081e2b;
+      background-color: #0b2230;
       box-shadow: var(--frame-shadow);
       position: relative;
       touch-action: manipulation;
-    }
-
-    /* Subtle optical glass rim highlight */
-    .container::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.18),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.05);
     }
 
     canvas {
@@ -169,7 +154,6 @@
       color: var(--ink);
     }
 
-    /* Tablet breakpoint */
     @media (min-width: 640px) {
       body {
         padding: 1.25rem;
@@ -193,7 +177,6 @@
       }
     }
 
-    /* Desktop / wide viewport breakpoint */
     @media (min-width: 1024px) {
       body {
         padding: 1.75rem 2rem 1.375rem;
@@ -216,7 +199,7 @@
 
 <body>
   <div class="container" id="container">
-    <canvas id="ocean" role="img" aria-label="Daily generative ocean abstract art"></canvas>
+    <canvas id="ocean" role="img" aria-label="Daily generative bathymetric ocean print"></canvas>
   </div>
   <footer class="colophon">
     <h1 class="site-name">simeons.net</h1>
@@ -246,7 +229,6 @@
         };
       }
 
-      // Daily seed from UTC date
       function getDateSeed() {
         const dateStr = new Date().toISOString().split('T')[0];
         let hash = 0;
@@ -260,43 +242,79 @@
       const rand = mulberry32(getDateSeed());
       const range = (min, max) => min + rand() * (max - min);
 
-      function shuffle(items) {
-        const copy = [...items];
-        for (let i = copy.length - 1; i > 0; i--) {
-          const j = Math.floor(rand() * (i + 1));
-          [copy[i], copy[j]] = [copy[j], copy[i]];
+      // Disciplined matte screenprint ocean editions (no gradients, no glow)
+      const editions = [
+        {
+          hue: 201,
+          ground: { h: 202, s: 56, l: 11 },
+          bands: [
+            { h: 200, s: 52, l: 18 },
+            { h: 194, s: 48, l: 27 },
+            { h: 185, s: 44, l: 39 }
+          ],
+          line: { h: 183, s: 46, l: 74 },
+          capsule: { h: 180, s: 50, l: 80 }
+        },
+        {
+          hue: 218,
+          ground: { h: 220, s: 54, l: 9 },
+          bands: [
+            { h: 216, s: 48, l: 16 },
+            { h: 209, s: 42, l: 25 },
+            { h: 202, s: 34, l: 35 }
+          ],
+          line: { h: 42, s: 28, l: 78 },
+          capsule: { h: 40, s: 32, l: 82 }
+        },
+        {
+          hue: 174,
+          ground: { h: 182, s: 46, l: 10 },
+          bands: [
+            { h: 178, s: 44, l: 17 },
+            { h: 173, s: 40, l: 26 },
+            { h: 167, s: 36, l: 37 }
+          ],
+          line: { h: 165, s: 40, l: 76 },
+          capsule: { h: 163, s: 46, l: 82 }
+        },
+        {
+          hue: 190,
+          ground: { h: 194, s: 48, l: 13 },
+          bands: [
+            { h: 191, s: 48, l: 21 },
+            { h: 185, s: 50, l: 32 },
+            { h: 178, s: 48, l: 45 }
+          ],
+          line: { h: 182, s: 52, l: 80 },
+          capsule: { h: 178, s: 56, l: 85 }
+        },
+        {
+          hue: 196,
+          ground: { h: 194, s: 24, l: 91 },
+          bands: [
+            { h: 194, s: 28, l: 83 },
+            { h: 192, s: 34, l: 73 },
+            { h: 189, s: 38, l: 61 }
+          ],
+          line: { h: 204, s: 58, l: 22 },
+          capsule: { h: 204, s: 54, l: 26 }
         }
-        return copy;
-      }
-
-      // Curated ocean HSL palette, shuffled daily for distinct harmonic compositions
-      const baseOceanHues = [
-        { h: 205, s: 64, l: 17 }, // abyssal navy
-        { h: 198, s: 60, l: 25 }, // deep pelagic
-        { h: 190, s: 56, l: 34 }, // ocean teal
-        { h: 181, s: 50, l: 42 }, // lagoon
-        { h: 174, s: 52, l: 54 }, // sea glass
-        { h: 191, s: 68, l: 62 }, // sunlit shallow
-        { h: 166, s: 42, l: 46 }, // kelp jade
-        { h: 211, s: 44, l: 36 }, // storm slate
-        { h: 184, s: 72, l: 76 }  // seafoam highlight
       ];
 
-      const dailyPalette = shuffle(baseOceanHues);
-      const deepPalette = dailyPalette.map((c) => ({ ...c, l: Math.min(c.l, 36) }));
-      const midPalette = dailyPalette.filter((c) => c.l >= 24 && c.l <= 64);
-      const pearlPalette = dailyPalette.filter((c) => c.l >= 42);
+      const edition = editions[Math.floor(rand() * editions.length)];
+      document.documentElement.style.setProperty('--ambient-hue', edition.hue);
 
-      // Tint outer ambient page frame to harmonize with today's ocean mood
-      document.documentElement.style.setProperty('--ambient-hue', dailyPalette[0].h.toFixed(1));
-
-      function hslString(color, alpha, lightShift = 0, hueShift = 0) {
-        const h = (color.h + hueShift + 360) % 360;
-        const l = Math.max(7, Math.min(92, color.l + lightShift));
-        return `hsla(${h.toFixed(1)}, ${color.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
+      function hsl(c, alpha = 1, lightShift = 0, hueShift = 0) {
+        const h = (c.h + hueShift + 360) % 360;
+        const l = Math.max(6, Math.min(95, c.l + lightShift));
+        return alpha >= 1
+          ? `hsl(${h.toFixed(1)}, ${c.s}%, ${l.toFixed(1)}%)`
+          : `hsla(${h.toFixed(1)}, ${c.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
       }
 
-      // Subtle optical grain pattern to prevent gradient banding
+      document.getElementById('container').style.backgroundColor = hsl(edition.ground);
+
+      // Subtle dry paper tooth (monochrome print grain)
       const grainCanvas = document.createElement('canvas');
       grainCanvas.width = 128;
       grainCanvas.height = 128;
@@ -307,99 +325,45 @@
         imgData.data[i] = v;
         imgData.data[i + 1] = v;
         imgData.data[i + 2] = v;
-        imgData.data[i + 3] = 8;
+        imgData.data[i + 3] = 6;
       }
       gctx.putImageData(imgData, 0, 0);
       const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
 
-      // Smooth spatial wave field (time + space coupling)
-      function currentVector(nx, ny, t) {
-        const angle =
-          Math.sin(nx * 3.0 + t * 0.12) * 1.35 +
-          Math.cos(ny * 2.6 - t * 0.095) * 1.35 +
-          Math.sin((nx + ny) * 2.1 + t * 0.07);
-        return {
-          dx: Math.cos(angle),
-          dy: Math.sin(angle)
-        };
-      }
-
-      // Daily golden-ratio focal composition across the expanded viewport
-      const focalX = rand() > 0.5 ? range(0.32, 0.44) : range(0.56, 0.68);
-      const focalY = rand() > 0.5 ? range(0.34, 0.45) : range(0.55, 0.66);
-
-      const blobs = [];
-      const pebbles = [];
-      const pearls = [];
-
-      // 1. Deep pelagic anchor currents spanning the full canvas
+      // Daily seeded wave modes + domain warp forming ONE unified scalar tide heightfield
+      const warpPhase = range(0, Math.PI * 2);
+      const modes = [];
       for (let i = 0; i < 5; i++) {
-        const spreadAngle = (i / 5) * Math.PI * 2 + range(-0.35, 0.35);
-        const dist = range(0.16, 0.42);
-        blobs.push({
-          kind: 'blob',
-          nx: Math.max(0.08, Math.min(0.92, focalX + Math.cos(spreadAngle) * dist)),
-          ny: Math.max(0.08, Math.min(0.92, focalY + Math.sin(spreadAngle) * dist)),
-          radius: range(0.24, 0.4),
-          points: 7 + Math.floor(rand() * 3),
-          wobbleFreq: range(0.2, 0.42),
-          wobbleAmp: range(0.08, 0.18),
+        const angle = range(0, Math.PI * 2);
+        const freq = range(1.6, 3.8);
+        modes.push({
+          kx: Math.cos(angle) * freq,
+          ky: Math.sin(angle) * freq,
           phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.045, 0.09),
-          orbitRadius: range(0.02, 0.055),
-          rotSpeed: range(-0.035, 0.035),
-          color: deepPalette[i % deepPalette.length],
-          alpha: range(0.3, 0.48),
-          depth: range(0.25, 0.55)
+          speed: range(0.05, 0.13) * (rand() > 0.5 ? 1 : -1),
+          amp: range(0.22, 0.36)
         });
       }
 
-      // 2. Refractive sea-glass pebbles distributed with focal gravity
-      for (let i = 0; i < 9; i++) {
-        const biasToFocus = i < 5 ? 0.55 : 0.15;
-        const rawX = range(0.08, 0.92);
-        const rawY = range(0.08, 0.92);
-        pebbles.push({
-          kind: 'pebble',
-          nx: rawX * (1 - biasToFocus) + (focalX + range(-0.26, 0.26)) * biasToFocus,
-          ny: rawY * (1 - biasToFocus) + (focalY + range(-0.26, 0.26)) * biasToFocus,
-          rx: range(0.075, 0.185),
-          ry: range(0.048, 0.125),
-          angle: range(0, Math.PI * 2),
-          rotSpeed: range(-0.055, 0.055),
-          phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.07, 0.14),
-          orbitRadius: range(0.02, 0.05),
-          color: midPalette[i % midPalette.length],
-          alpha: range(0.26, 0.5),
-          depth: range(0.55, 0.95)
-        });
-      }
+      // Two daily shoal anchors for natural asymmetry & negative space
+      const shoals = [
+        {
+          nx: rand() > 0.5 ? range(0.26, 0.4) : range(0.6, 0.74),
+          ny: rand() > 0.5 ? range(0.28, 0.42) : range(0.58, 0.72),
+          amp: range(0.32, 0.46),
+          sigma: range(0.26, 0.38),
+          driftPhase: range(0, Math.PI * 2)
+        },
+        {
+          nx: range(0.25, 0.75),
+          ny: range(0.25, 0.75),
+          amp: range(-0.34, -0.18),
+          sigma: range(0.24, 0.36),
+          driftPhase: range(0, Math.PI * 2)
+        }
+      ];
 
-      // 3. Luminous pearls drifting across the currents
-      for (let i = 0; i < 14; i++) {
-        const theta = range(0, Math.PI * 2);
-        const rad = range(0.06, 0.44);
-        pearls.push({
-          kind: 'pearl',
-          nx: Math.max(0.06, Math.min(0.94, focalX + Math.cos(theta) * rad)),
-          ny: Math.max(0.06, Math.min(0.94, focalY + Math.sin(theta) * rad)),
-          radius: range(0.008, 0.022),
-          phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.1, 0.19),
-          orbitRadius: range(0.025, 0.07),
-          color: pearlPalette[i % pearlPalette.length],
-          alpha: range(0.3, 0.66),
-          depth: range(0.8, 1.25)
-        });
-      }
-
-      blobs.sort((a, b) => a.depth - b.depth);
-      pebbles.sort((a, b) => a.depth - b.depth);
-      pearls.sort((a, b) => a.depth - b.depth);
-      const forms = [...blobs, ...pebbles, ...pearls];
-
-      // Wall-clock seconds since UTC midnight for continuous entry across visits
+      // Wall-clock continuous phase
       const midnightMs = Date.UTC(
         new Date().getUTCFullYear(),
         new Date().getUTCMonth(),
@@ -408,24 +372,23 @@
       const getWallSeconds = () => (Date.now() - midnightMs) * 0.001;
       const staticT = getWallSeconds();
 
-      // Pointer state with 120px halo tracking & touch impulse hold
+      // Pointer & wave-pulse state (bends the scalar field directly—zero spotlight)
       const pointer = {
-        x: focalX,
-        y: focalY,
-        tx: focalX,
-        ty: focalY,
+        x: 0.5,
+        y: 0.5,
+        tx: 0.5,
+        ty: 0.5,
         influence: 0,
         targetInfluence: 0,
         touchHoldUntil: 0
       };
 
-      const ripples = [];
+      const pulses = [];
       const HALO_PX = 120;
 
       function updatePointerFromWindow(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-
         const outX = Math.max(0, rect.left - clientX, clientX - rect.right);
         const outY = Math.max(0, rect.top - clientY, clientY - rect.bottom);
         const outsideDist = Math.hypot(outX, outY);
@@ -444,13 +407,8 @@
         updatePointerFromWindow(e.clientX, e.clientY);
       }, { passive: true });
 
-      document.addEventListener('pointerleave', () => {
-        pointer.targetInfluence = 0;
-      });
-
-      window.addEventListener('blur', () => {
-        pointer.targetInfluence = 0;
-      });
+      document.addEventListener('pointerleave', () => { pointer.targetInfluence = 0; });
+      window.addEventListener('blur', () => { pointer.targetInfluence = 0; });
 
       canvas.addEventListener('pointerdown', (e) => {
         const rect = canvas.getBoundingClientRect();
@@ -464,13 +422,10 @@
         }
 
         if (!reducedMotion) {
-          const now = getWallSeconds();
-          ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now, scale: 1, maxAlpha: 0.24 });
-          ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now + 0.18, scale: 0.72, maxAlpha: 0.14 });
+          pulses.push({ nx: pointer.tx, ny: pointer.ty, born: getWallSeconds() });
         }
       });
 
-      // Keep canvas crisp across portrait, square, and panoramic viewports
       let width = 800;
       let height = 600;
       let unit = 600;
@@ -485,84 +440,181 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (reducedMotion) {
-          drawFrame();
-        }
+        if (reducedMotion) drawFrame();
       }
 
-      // Smooth closed organic blob using quadratic midpoint curves
-      function drawSmoothBlob(cx, cy, r, points, wobbleFreq, wobbleAmp, phase, t) {
-        const coords = [];
-        for (let i = 0; i < points; i++) {
-          const baseAngle = (i / points) * Math.PI * 2;
-          const wave =
-            Math.sin(baseAngle * 2 + t * wobbleFreq + phase) * wobbleAmp +
-            Math.cos(baseAngle * 3 - t * wobbleFreq * 0.7 + phase * 1.3) * (wobbleAmp * 0.55);
-          const pr = r * (1 + wave);
-          coords.push({
-            x: cx + Math.cos(baseAngle) * pr,
-            y: cy + Math.sin(baseAngle) * pr
-          });
+      // Evaluate the unified continuous scalar ocean heightfield at normalized (nx, ny)
+      function sampleField(nx, ny, t, aspectX, aspectY) {
+        const ux = (nx - 0.5) * aspectX;
+        const uy = (ny - 0.5) * aspectY;
+
+        // Domain warping breaks planar wave periodicity into curling eddies & coves
+        const wx = ux + Math.sin(uy * 1.45 + t * 0.045 + warpPhase) * 0.32;
+        const wy = uy + Math.cos(ux * 1.35 - t * 0.04 + warpPhase * 1.3) * 0.32;
+
+        let val = 0;
+        for (let i = 0; i < modes.length; i++) {
+          const m = modes[i];
+          val += Math.sin(wx * m.kx + wy * m.ky + t * m.speed + m.phase) * m.amp;
+        }
+        val *= 0.46;
+
+        for (let i = 0; i < shoals.length; i++) {
+          const s = shoals[i];
+          const sx = s.nx + Math.cos(t * 0.04 + s.driftPhase) * 0.035;
+          const sy = s.ny + Math.sin(t * 0.035 + s.driftPhase) * 0.035;
+          const dx = (nx - sx) * aspectX;
+          const dy = (ny - sy) * aspectY;
+          val += s.amp * Math.exp(-(dx * dx + dy * dy) / (2 * s.sigma * s.sigma));
         }
 
+        // Spatial pointer disturbance dips the local water surface smoothly
+        if (pointer.influence > 0.005) {
+          const pdx = (nx - pointer.x) * aspectX;
+          const pdy = (ny - pointer.y) * aspectY;
+          const d2 = pdx * pdx + pdy * pdy;
+          val -= 0.42 * pointer.influence * Math.exp(-d2 / 0.045);
+        }
+
+        // Expanding click/tap wave disturbance inside the heightfield itself
+        for (let i = 0; i < pulses.length; i++) {
+          const p = pulses[i];
+          const age = t - p.born;
+          if (age < 0 || age > 3.2) continue;
+          const dx = (nx - p.nx) * aspectX;
+          const dy = (ny - p.ny) * aspectY;
+          const dist = Math.hypot(dx, dy);
+          const waveR = age * 0.24;
+          const band = Math.exp(-Math.pow(dist - waveR, 2) / 0.0038);
+          const fade = 1 - age / 3.2;
+          val += Math.sin((dist - waveR) * 34) * 0.24 * band * fade;
+        }
+
+        return val;
+      }
+
+      // Marching Squares with topological edge chaining -> closed smooth Bezier loops
+      function extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, threshold) {
+        const edgeMap = new Map();
+        let totalSegs = 0;
+
+        for (let j = 0; j < rows; j++) {
+          const row0 = grid[j];
+          const row1 = grid[j + 1];
+          const y0 = offsetY + j * ch;
+          const y1 = y0 + ch;
+
+          for (let i = 0; i < cols; i++) {
+            let tl = row0[i];
+            let tr = row0[i + 1];
+            let br = row1[i + 1];
+            let bl = row1[i];
+
+            if (tl === threshold) tl += 1e-5;
+            if (tr === threshold) tr += 1e-5;
+            if (br === threshold) br += 1e-5;
+            if (bl === threshold) bl += 1e-5;
+
+            const idx =
+              (tl >= threshold ? 8 : 0) |
+              (tr >= threshold ? 4 : 0) |
+              (br >= threshold ? 2 : 0) |
+              (bl >= threshold ? 1 : 0);
+
+            if (idx === 0 || idx === 15) continue;
+
+            const x0 = offsetX + i * cw;
+            const x1 = x0 + cw;
+
+            let ptT, ptR, ptB, ptL;
+            const getT = () => ptT || (ptT = { key: `H:${i}:${j}`, x: x0 + ((threshold - tl) / (tr - tl)) * cw, y: y0 });
+            const getR = () => ptR || (ptR = { key: `V:${i + 1}:${j}`, x: x1, y: y0 + ((threshold - tr) / (br - tr)) * ch });
+            const getB = () => ptB || (ptB = { key: `H:${i}:${j + 1}`, x: x0 + ((threshold - bl) / (br - bl)) * cw, y: y1 });
+            const getL = () => ptL || (ptL = { key: `V:${i}:${j}`, x: x0, y: y0 + ((threshold - tl) / (bl - tl)) * ch });
+
+            const addSeg = (a, b) => {
+              edgeMap.set(a.key, { a, b });
+              totalSegs++;
+            };
+
+            switch (idx) {
+              case 1: addSeg(getL(), getB()); break;
+              case 2: addSeg(getB(), getR()); break;
+              case 3: addSeg(getL(), getR()); break;
+              case 4: addSeg(getR(), getT()); break;
+              case 5: {
+                const avg = (tl + tr + br + bl) * 0.25;
+                if (avg >= threshold) { addSeg(getL(), getT()); addSeg(getR(), getB()); }
+                else { addSeg(getR(), getT()); addSeg(getL(), getB()); }
+                break;
+              }
+              case 6: addSeg(getB(), getT()); break;
+              case 7: addSeg(getL(), getT()); break;
+              case 8: addSeg(getT(), getL()); break;
+              case 9: addSeg(getT(), getB()); break;
+              case 10: {
+                const avg = (tl + tr + br + bl) * 0.25;
+                if (avg >= threshold) { addSeg(getT(), getR()); addSeg(getB(), getL()); }
+                else { addSeg(getT(), getL()); addSeg(getB(), getR()); }
+                break;
+              }
+              case 11: addSeg(getT(), getR()); break;
+              case 12: addSeg(getR(), getL()); break;
+              case 13: addSeg(getR(), getB()); break;
+              case 14: addSeg(getB(), getL()); break;
+            }
+          }
+        }
+
+        const loops = [];
+        while (edgeMap.size > 0) {
+          const firstKey = edgeMap.keys().next().value;
+          const firstSeg = edgeMap.get(firstKey);
+          edgeMap.delete(firstKey);
+
+          const pts = [firstSeg.a];
+          let nextKey = firstSeg.b.key;
+          let guard = totalSegs + 2;
+
+          while (nextKey !== firstKey && guard-- > 0) {
+            const seg = edgeMap.get(nextKey);
+            if (!seg) break;
+            edgeMap.delete(nextKey);
+            pts.push(seg.a);
+            nextKey = seg.b.key;
+          }
+
+          if (pts.length >= 4) loops.push(pts);
+        }
+
+        return loops;
+      }
+
+      // Trace smooth closed quadratic curves for all loops into a single path
+      function traceSmoothLoops(loops) {
         ctx.beginPath();
-        const firstMidX = (coords[points - 1].x + coords[0].x) * 0.5;
-        const firstMidY = (coords[points - 1].y + coords[0].y) * 0.5;
-        ctx.moveTo(firstMidX, firstMidY);
-
-        for (let i = 0; i < points; i++) {
-          const curr = coords[i];
-          const next = coords[(i + 1) % points];
-          const midX = (curr.x + next.x) * 0.5;
-          const midY = (curr.y + next.y) * 0.5;
-          ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+        for (let l = 0; l < loops.length; l++) {
+          const pts = loops[l];
+          const n = pts.length;
+          const mx0 = (pts[n - 1].x + pts[0].x) * 0.5;
+          const my0 = (pts[n - 1].y + pts[0].y) * 0.5;
+          ctx.moveTo(mx0, my0);
+          for (let i = 0; i < n; i++) {
+            const curr = pts[i];
+            const next = pts[(i + 1) % n];
+            ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
+          }
+          ctx.closePath();
         }
-        ctx.closePath();
-        ctx.fill();
       }
 
-      // Smooth rounded sea-glass pebble with subtle specular gradient and edge rim
-      function drawRoundedPebble(cx, cy, rx, ry, angle, color, alpha, lightShift, hueShift) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.beginPath();
-
-        const steps = 48;
-        const exp = 2.4;
-        for (let i = 0; i <= steps; i++) {
-          const theta = (i / steps) * Math.PI * 2;
-          const cosT = Math.cos(theta);
-          const sinT = Math.sin(theta);
-          const x = Math.sign(cosT) * Math.pow(Math.abs(cosT), 2 / exp) * rx;
-          const y = Math.sign(sinT) * Math.pow(Math.abs(sinT), 2 / exp) * ry;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-
-        const maxR = Math.max(rx, ry);
-        const grad = ctx.createRadialGradient(-rx * 0.25, -ry * 0.25, maxR * 0.08, 0, 0, maxR * 1.15);
-        grad.addColorStop(0, hslString(color, Math.min(0.85, alpha * 1.15), lightShift + 10, hueShift));
-        grad.addColorStop(1, hslString(color, alpha * 0.72, lightShift - 4, hueShift));
-        ctx.fillStyle = grad;
-        ctx.fill();
-
-        ctx.strokeStyle = hslString(color, alpha * 0.35, lightShift + 24, hueShift);
-        ctx.lineWidth = 0.75;
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
-      // Real-world clock modulation: subtle tide & light across minutes and hours
       function getClockMood() {
         const now = new Date();
         const minutes = now.getMinutes() + now.getSeconds() / 60;
         const hours = now.getHours() + minutes / 60;
         return {
-          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 7,
-          hueShift: Math.sin((hours / 24) * Math.PI * 2) * 9
+          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 3.5,
+          hueShift: Math.sin((hours / 24) * Math.PI * 2) * 7
         };
       }
 
@@ -570,7 +622,12 @@
         const t = reducedMotion ? staticT : getWallSeconds();
         const { lightShift, hueShift } = getClockMood();
 
-        // Release held touch impulse smoothly once hold duration completes
+        // Prune finished field pulses
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          if (t - pulses[i].born > 3.2) pulses.splice(i, 1);
+        }
+
+        // Hold touch disturbance briefly before smooth release
         const desiredInfluence =
           pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
             ? 1
@@ -580,144 +637,119 @@
           pointer.targetInfluence = 0;
         }
 
-        // Smooth fluid pointer damping
-        pointer.x += (pointer.tx - pointer.x) * 0.055;
-        pointer.y += (pointer.ty - pointer.y) * 0.055;
-        pointer.influence += (desiredInfluence - pointer.influence) * 0.045;
+        pointer.x += (pointer.tx - pointer.x) * 0.06;
+        pointer.y += (pointer.ty - pointer.y) * 0.06;
+        pointer.influence += (desiredInfluence - pointer.influence) * 0.05;
 
-        // Deep pelagic gradient backdrop scaled cleanly across any aspect ratio
-        const backdropHue = dailyPalette[0].h;
-        const bgShiftX = (pointer.x - 0.5) * width * 0.12 * pointer.influence;
-        const bgShiftY = (pointer.y - 0.5) * height * 0.12 * pointer.influence;
-        const bgGrad = ctx.createRadialGradient(
-          width * focalX + bgShiftX,
-          height * focalY + bgShiftY,
-          unit * 0.05,
-          width * 0.5,
-          height * 0.5,
-          Math.hypot(width, height) * 0.62
-        );
-        bgGrad.addColorStop(0, hslString({ h: backdropHue, s: 60, l: 21 }, 1, lightShift * 0.45, hueShift));
-        bgGrad.addColorStop(0.55, hslString({ h: backdropHue + 8, s: 64, l: 12 }, 1, lightShift * 0.3, hueShift));
-        bgGrad.addColorStop(1, hslString({ h: backdropHue + 16, s: 68, l: 7 }, 1, lightShift * 0.15, hueShift));
-
-        ctx.fillStyle = bgGrad;
+        // 1. Flat matte screenprint ocean ground
+        ctx.fillStyle = hsl(edition.ground, 1, lightShift * 0.3, hueShift);
         ctx.fillRect(0, 0, width, height);
 
         const aspectX = width / unit;
         const aspectY = height / unit;
 
-        // Render depth-sorted ocean forms with isotropic pointer interaction
-        for (let i = 0; i < forms.length; i++) {
-          const f = forms[i];
-          const flow = currentVector(f.nx, f.ny, t);
+        // Sample unified scalar field across an oversized grid (+1.5 cells outside each edge)
+        // so closed boundary loops close well outside the visible frame
+        const targetStep = Math.max(15, Math.min(22, unit / 30));
+        const innerCols = Math.max(20, Math.round(width / targetStep));
+        const innerRows = Math.max(20, Math.round(height / targetStep));
+        const cw = width / innerCols;
+        const ch = height / innerRows;
+        const cols = innerCols + 3;
+        const rows = innerRows + 3;
+        const offsetX = -cw * 1.5;
+        const offsetY = -ch * 1.5;
 
-          let nx = f.nx + Math.cos(t * f.driftSpeed + f.phase) * f.orbitRadius + flow.dx * 0.022;
-          let ny = f.ny + Math.sin(t * f.driftSpeed * 0.85 + f.phase * 1.2) * f.orbitRadius + flow.dy * 0.022;
-
-          // Aspect-corrected radial distance so fluid wake remains circular
-          const dxp = (nx - pointer.x) * aspectX;
-          const dyp = (ny - pointer.y) * aspectY;
-          const dist = Math.hypot(dxp, dyp);
-          const radiusInfluence = 0.48;
-
-          let scaleBoost = 1;
-          if (dist < radiusInfluence && dist > 0.0001) {
-            const falloff = Math.pow(1 - dist / radiusInfluence, 2);
-            const push = falloff * 0.062 * f.depth * pointer.influence;
-            nx += ((dxp / dist) * push) / aspectX;
-            ny += ((dyp / dist) * push) / aspectY;
-            scaleBoost += falloff * 0.065 * pointer.influence;
+        const grid = new Array(rows + 1);
+        for (let j = 0; j <= rows; j++) {
+          const row = new Float32Array(cols + 1);
+          const borderY = j === 0 || j === rows;
+          const ny = (offsetY + j * ch) / height;
+          for (let i = 0; i <= cols; i++) {
+            if (borderY || i === 0 || i === cols) {
+              row[i] = -999;
+            } else {
+              const nx = (offsetX + i * cw) / width;
+              row[i] = sampleField(nx, ny, t, aspectX, aspectY);
+            }
           }
-
-          const cx = nx * width;
-          const cy = ny * height;
-          const pulse = Math.sin(t * 0.32 + f.phase) * 0.045;
-          const formAlpha = Math.max(0.12, Math.min(0.85, f.alpha + pulse));
-          const formHueShift = hueShift + Math.sin(t * 0.09 + f.phase) * 3.5;
-
-          if (f.kind === 'blob') {
-            ctx.fillStyle = hslString(f.color, formAlpha, lightShift * 0.6, formHueShift);
-            ctx.save();
-            ctx.translate(cx, cy);
-            ctx.rotate(t * f.rotSpeed + f.phase);
-            drawSmoothBlob(
-              0,
-              0,
-              f.radius * unit * scaleBoost,
-              f.points,
-              f.wobbleFreq,
-              f.wobbleAmp,
-              f.phase,
-              t
-            );
-            ctx.restore();
-          } else if (f.kind === 'pebble') {
-            const breathe = 1 + Math.sin(t * 0.36 + f.phase) * 0.05;
-            drawRoundedPebble(
-              cx,
-              cy,
-              f.rx * unit * breathe * scaleBoost,
-              f.ry * unit * breathe * scaleBoost,
-              f.angle + t * f.rotSpeed + flow.dx * 0.14,
-              f.color,
-              formAlpha,
-              lightShift * 0.7,
-              formHueShift
-            );
-          } else {
-            const r = f.radius * unit * scaleBoost * (1 + Math.sin(t * 0.75 + f.phase) * 0.14);
-            const pearlGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
-            pearlGrad.addColorStop(0, hslString(f.color, f.alpha, lightShift + 12, formHueShift));
-            pearlGrad.addColorStop(0.45, hslString(f.color, f.alpha * 0.32, lightShift, formHueShift));
-            pearlGrad.addColorStop(1, hslString(f.color, 0, lightShift, formHueShift));
-            ctx.fillStyle = pearlGrad;
-            ctx.beginPath();
-            ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          grid[j] = row;
         }
 
-        // Subtle underwater caustic glow near pointer
-        if (pointer.influence > 0.01) {
-          const glow = ctx.createRadialGradient(
-            pointer.x * width,
-            pointer.y * height,
-            0,
-            pointer.x * width,
-            pointer.y * height,
-            unit * 0.36
-          );
-          glow.addColorStop(0, `rgba(182, 238, 242, ${(0.095 * pointer.influence).toFixed(3)})`);
-          glow.addColorStop(1, 'rgba(182, 238, 242, 0)');
-          ctx.fillStyle = glow;
-          ctx.fillRect(0, 0, width, height);
+        // 2. Arp/Matisse flat-ink organic cutouts (stepped iso-bands from the same field)
+        const bandThresholds = [-0.22, 0.08, 0.36];
+        for (let b = 0; b < bandThresholds.length; b++) {
+          const loops = extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, bandThresholds[b]);
+          if (loops.length === 0) continue;
+          traceSmoothLoops(loops);
+          ctx.fillStyle = hsl(edition.bands[b], 1, lightShift * 0.5, hueShift);
+          ctx.fill('evenodd');
         }
 
-        // Concentric water ripples on click/tap
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          const age = t - rp.born;
-          if (age < 0) continue;
-          const duration = 2.8;
-          if (age > duration) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          const progress = age / duration;
-          const easeOut = 1 - Math.pow(1 - progress, 3);
-          const radius = easeOut * unit * 0.44 * rp.scale;
-          if (radius <= 0) continue;
-          const alpha = (1 - progress) * rp.maxAlpha;
-
-          ctx.beginPath();
-          ctx.arc(rp.nx * width, rp.ny * height, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(190, 242, 246, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = 1.25;
+        // 3. Crisp bathymetric contour lines tracing the live topography
+        const contourLevels = [
+          { t: -0.36, alpha: 0.14, width: 1 },
+          { t: -0.07, alpha: 0.2, width: 1 },
+          { t: 0.22, alpha: 0.26, width: 1.05 },
+          { t: 0.49, alpha: 0.42, width: 1.15 }
+        ];
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (let c = 0; c < contourLevels.length; c++) {
+          const level = contourLevels[c];
+          const loops = extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, level.t);
+          if (loops.length === 0) continue;
+          traceSmoothLoops(loops);
+          ctx.strokeStyle = hsl(edition.line, level.alpha, lightShift * 0.4, hueShift);
+          ctx.lineWidth = level.width;
           ctx.stroke();
         }
 
-        // Tactile optical film grain overlay
+        // 4. Rhythmic rounded tide capsules aligned to the local field tangent
+        const spacing = Math.max(24, Math.min(34, unit / 19));
+        const capCols = Math.floor(width / spacing);
+        const capRows = Math.floor(height / spacing);
+        const padX = (width - (capCols - 1) * spacing) * 0.5;
+        const padY = (height - (capRows - 1) * spacing) * 0.5;
+        const eps = 0.015;
+
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.65;
+
+        for (let j = 0; j < capRows; j++) {
+          const rowShift = (j % 2) * (spacing * 0.5);
+          const cy = padY + j * spacing;
+          const ny = cy / height;
+          for (let i = 0; i < capCols; i++) {
+            const cx = padX + i * spacing + rowShift;
+            if (cx < spacing * 0.4 || cx > width - spacing * 0.4) continue;
+            const nx = cx / width;
+
+            const hL = sampleField(nx - eps / aspectX, ny, t, aspectX, aspectY);
+            const hR = sampleField(nx + eps / aspectX, ny, t, aspectX, aspectY);
+            const hU = sampleField(nx, ny - eps / aspectY, t, aspectX, aspectY);
+            const hD = sampleField(nx, ny + eps / aspectY, t, aspectX, aspectY);
+
+            // Iso-contour tangent is perpendicular to gradient: (-dy, dx)
+            const gx = (hR - hL) / (2 * eps);
+            const gy = (hD - hU) / (2 * eps);
+            const slope = Math.hypot(gx, gy);
+            if (slope < 0.28) continue;
+
+            const tx = -gy / slope;
+            const ty = gx / slope;
+            const halfLen = Math.min(6.5, 1.8 + slope * 1.9);
+            const alpha = Math.min(0.46, 0.08 + slope * 0.14);
+
+            ctx.strokeStyle = hsl(edition.capsule, alpha, lightShift * 0.3, hueShift);
+            ctx.beginPath();
+            ctx.moveTo(cx - tx * halfLen, cy - ty * halfLen);
+            ctx.lineTo(cx + tx * halfLen, cy + ty * halfLen);
+            ctx.stroke();
+          }
+        }
+
+        // 5. Subtle dry paper tooth
         if (grainPattern) {
           ctx.fillStyle = grainPattern;
           ctx.fillRect(0, 0, width, height);
