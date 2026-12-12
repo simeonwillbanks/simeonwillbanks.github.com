@@ -67,8 +67,8 @@
     /* Subtle ambient ocean wash unifying 404 with the home canvas */
     .ocean-swell {
       position: absolute;
-      width: min(72vw, 420px);
-      height: min(64vw, 360px);
+      width: min(88vw, 720px);
+      height: min(74vh, 580px);
       border-radius: 56% 44% 62% 38% / 48% 58% 42% 52%;
       background: radial-gradient(
         circle at 42% 40%,
@@ -76,7 +76,7 @@
         hsla(var(--swell-hue), 58%, 42%, 0) 72%
       );
       pointer-events: none;
-      filter: blur(18px);
+      filter: blur(22px);
       animation: swellDrift 18s ease-in-out infinite alternate;
     }
 
