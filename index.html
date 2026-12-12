@@ -6,8 +6,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>simeons.net</title>
   <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500'>s</text></svg>">
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
+    :root {
+      --bg: #eef4f6;
+      --ink: #0f2936;
+      --muted: #52707d;
+      --frame-border: rgba(15, 41, 54, 0.12);
+      --frame-shadow: 0 24px 60px -20px rgba(10, 38, 54, 0.22);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #07131a;
+        --ink: #d9ecef;
+        --muted: #7da2b0;
+        --frame-border: rgba(158, 216, 219, 0.14);
+        --frame-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65);
+      }
+    }
+
     * {
       margin: 0;
       padding: 0;
@@ -20,41 +38,38 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background-color: #fafafa;
+      background-color: var(--bg);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       padding: 2rem;
       gap: 2rem;
+      transition: background-color 0.4s ease;
     }
 
     .container {
       width: 100%;
       max-width: 460px;
       aspect-ratio: 1;
-      border: 2px solid #1a1a1a;
-      border-radius: 4px;
+      border: 1.5px solid var(--frame-border);
+      border-radius: 36px;
       overflow: hidden;
-      background-color: #fff;
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      grid-template-rows: repeat(12, 1fr);
+      background-color: #09202e;
+      box-shadow: var(--frame-shadow);
+      position: relative;
+      touch-action: manipulation;
     }
 
-    .box {
-      transition: transform 0.3s ease, grid-column 0.6s ease, grid-row 0.6s ease, background-color 0.6s ease, opacity 0.6s ease;
-      background-color: #d0d0d0;
-      opacity: 0.5;
-    }
-
-    .box:hover {
-      transform: scale(1.05);
-      z-index: 1;
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
     }
 
     .site-name {
       font-size: 1.5rem;
       font-weight: 500;
       letter-spacing: -0.02em;
-      color: #1a1a1a;
+      color: var(--ink);
     }
 
     .menu {
@@ -63,7 +78,7 @@
     }
 
     .menu a {
-      color: #666;
+      color: var(--muted);
       text-decoration: none;
       font-size: 0.875rem;
       font-weight: 400;
@@ -78,13 +93,14 @@
       bottom: -4px;
       left: 0;
       width: 0;
-      height: 1px;
-      background-color: #1a1a1a;
-      transition: width 0.2s ease;
+      height: 1.5px;
+      border-radius: 1px;
+      background-color: var(--ink);
+      transition: width 0.25s ease;
     }
 
     .menu a:hover {
-      color: #1a1a1a;
+      color: var(--ink);
     }
 
     .menu a:hover::after {
@@ -98,6 +114,7 @@
 
       .container {
         max-width: 100%;
+        border-radius: 28px;
       }
 
       .menu {
@@ -108,7 +125,9 @@
 </head>
 
 <body>
-  <div class="container" id="container"></div>
+  <div class="container" id="container">
+    <canvas id="ocean" aria-label="Generative ocean abstract art"></canvas>
+  </div>
   <h1 class="site-name">simeons.net</h1>
   <nav class="menu">
     <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer">LinkedIn</a>
@@ -117,208 +136,411 @@
   </nav>
 
   <script>
-    // Seeded random number generator (mulberry32)
-    function mulberry32(seed) {
-      return function() {
-        let t = seed += 0x6D2B79F5;
-        t = Math.imul(t ^ t >>> 15, t | 1);
-        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    (() => {
+      const canvas = document.getElementById('ocean');
+      const ctx = canvas.getContext('2d');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Seeded PRNG (mulberry32)
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
       }
-    }
 
-    // Generate seed from UTC date string (changes daily)
-    function getDateSeed() {
-      const now = new Date();
-      const dateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD
-      let hash = 0;
-      for (let i = 0; i < dateStr.length; i++) {
-        hash = ((hash << 5) - hash) + dateStr.charCodeAt(i);
-        hash |= 0;
-      }
-      return Math.abs(hash);
-    }
-
-    // Base color palette
-    const basePalette = [
-      '#E63946', '#457B9D', '#E9C46A', '#2A9D8F',
-      '#264653', '#F4A261', '#A8DADC', '#1D3557',
-      '#e07a5f', '#3d405b', '#81b29a', '#c17767'
-    ];
-
-    // Convert hex to HSL
-    function hexToHSL(hex) {
-      let r = parseInt(hex.slice(1, 3), 16) / 255;
-      let g = parseInt(hex.slice(3, 5), 16) / 255;
-      let b = parseInt(hex.slice(5, 7), 16) / 255;
-
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h, s, l = (max + min) / 2;
-
-      if (max === min) {
-        h = s = 0;
-      } else {
-        const d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        switch (max) {
-          case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-          case g: h = ((b - r) / d + 2) / 6; break;
-          case b: h = ((r - g) / d + 4) / 6; break;
+      // Daily seed from UTC date
+      function getDateSeed() {
+        const dateStr = new Date().toISOString().split('T')[0];
+        let hash = 0;
+        for (let i = 0; i < dateStr.length; i++) {
+          hash = ((hash << 5) - hash) + dateStr.charCodeAt(i);
+          hash |= 0;
         }
-      }
-      return { h: h * 360, s: s * 100, l: l * 100 };
-    }
-
-    // Get lightness offset based on current minute (-20 to +20)
-    function getMinuteLightnessOffset() {
-      const minute = new Date().getMinutes();
-      // Map 0-59 to -20 to +20 (oscillates: darker at 0, lighter at 30, darker at 59)
-      return Math.sin((minute / 60) * Math.PI * 2) * 20;
-    }
-
-    // Apply lightness offset to a hex color
-    function adjustColorLightness(hex, offset) {
-      const hsl = hexToHSL(hex);
-      const newL = Math.max(10, Math.min(90, hsl.l + offset));
-      return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
-    }
-
-    // Shuffle array using seeded random
-    function shuffleArray(array, random) {
-      const shuffled = [...array];
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-      return shuffled;
-    }
-
-    // Generate random grid layout that fills 12x12 grid
-    function generateGridLayout(random) {
-      const gridSize = 12;
-      const grid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(false));
-      const boxes = [];
-      const minSize = 2;
-      const maxSize = 5;
-
-      function canPlace(startRow, startCol, height, width) {
-        if (startRow + height > gridSize || startCol + width > gridSize) return false;
-        for (let r = startRow; r < startRow + height; r++) {
-          for (let c = startCol; c < startCol + width; c++) {
-            if (grid[r][c]) return false;
-          }
-        }
-        return true;
+        return Math.abs(hash);
       }
 
-      function place(startRow, startCol, height, width) {
-        for (let r = startRow; r < startRow + height; r++) {
-          for (let c = startCol; c < startCol + width; c++) {
-            grid[r][c] = true;
-          }
-        }
-        boxes.push({
-          colStart: startCol + 1,
-          colEnd: startCol + width + 1,
-          rowStart: startRow + 1,
-          rowEnd: startRow + height + 1
+      const rand = mulberry32(getDateSeed());
+      const range = (min, max) => min + rand() * (max - min);
+
+      // Ocean palette in HSL for smooth time-based luminance & hue drift
+      const oceanHues = [
+        { h: 204, s: 68, l: 18 }, // abyssal navy
+        { h: 196, s: 64, l: 26 }, // deep pelagic
+        { h: 188, s: 58, l: 35 }, // ocean teal
+        { h: 179, s: 52, l: 44 }, // lagoon
+        { h: 172, s: 56, l: 56 }, // sea glass
+        { h: 192, s: 72, l: 64 }, // sunlit shallow
+        { h: 164, s: 44, l: 48 }, // kelp jade
+        { h: 212, s: 48, l: 38 }, // storm slate
+        { h: 184, s: 76, l: 76 }  // seafoam crest
+      ];
+
+      function hslString(color, alpha, lightShift = 0, hueShift = 0) {
+        const h = (color.h + hueShift + 360) % 360;
+        const l = Math.max(8, Math.min(92, color.l + lightShift));
+        return `hsla(${h.toFixed(1)}, ${color.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
+      }
+
+      // Smooth spatial wave field (time + space coupling)
+      function currentVector(nx, ny, t) {
+        const angle =
+          Math.sin(nx * 3.1 + t * 0.14) * 1.4 +
+          Math.cos(ny * 2.7 - t * 0.11) * 1.4 +
+          Math.sin((nx + ny) * 2.2 + t * 0.08);
+        return {
+          dx: Math.cos(angle),
+          dy: Math.sin(angle)
+        };
+      }
+
+      // Build organic rounded forms (blobs, pebbles, capsules, pearls)
+      const forms = [];
+      const blobCount = 6;
+      const pebbleCount = 9;
+      const pearlCount = 14;
+
+      for (let i = 0; i < blobCount; i++) {
+        forms.push({
+          kind: 'blob',
+          nx: range(0.15, 0.85),
+          ny: range(0.15, 0.85),
+          radius: range(0.18, 0.34),
+          points: 7 + Math.floor(rand() * 4),
+          wobbleFreq: range(0.25, 0.55),
+          wobbleAmp: range(0.1, 0.22),
+          phase: range(0, Math.PI * 2),
+          driftSpeed: range(0.06, 0.14),
+          orbitRadius: range(0.03, 0.08),
+          rotSpeed: range(-0.05, 0.05),
+          color: oceanHues[Math.floor(rand() * 6)],
+          alpha: range(0.26, 0.48),
+          depth: range(0.3, 0.7)
         });
       }
 
-      // Fill the grid
-      for (let row = 0; row < gridSize; row++) {
-        for (let col = 0; col < gridSize; col++) {
-          if (grid[row][col]) continue;
-
-          // Try random sizes, prefer larger
-          const sizes = [];
-          for (let h = maxSize; h >= minSize; h--) {
-            for (let w = maxSize; w >= minSize; w--) {
-              if (canPlace(row, col, h, w)) {
-                sizes.push({ h, w });
-              }
-            }
-          }
-
-          if (sizes.length > 0) {
-            // Pick a random size from available options, weighted toward larger
-            const idx = Math.floor(random() * Math.min(sizes.length, 4));
-            const { h, w } = sizes[idx];
-            place(row, col, h, w);
-          } else {
-            // Fill remaining small cells
-            let h = 1, w = 1;
-            while (row + h < gridSize && !grid[row + h][col]) h++;
-            while (col + w < gridSize && canPlace(row, col, h, w + 1)) w++;
-            if (canPlace(row, col, h, w)) {
-              place(row, col, h, w);
-            }
-          }
-        }
+      for (let i = 0; i < pebbleCount; i++) {
+        forms.push({
+          kind: 'pebble',
+          nx: range(0.12, 0.88),
+          ny: range(0.12, 0.88),
+          rx: range(0.07, 0.19),
+          ry: range(0.045, 0.12),
+          angle: range(0, Math.PI * 2),
+          rotSpeed: range(-0.08, 0.08),
+          phase: range(0, Math.PI * 2),
+          driftSpeed: range(0.09, 0.18),
+          orbitRadius: range(0.025, 0.065),
+          color: oceanHues[2 + Math.floor(rand() * (oceanHues.length - 2))],
+          alpha: range(0.24, 0.54),
+          depth: range(0.5, 1.0)
+        });
       }
 
-      return boxes;
-    }
-
-    // Generate random opacity between 0.75 and 1.0
-    function randomOpacity(random) {
-      return 0.75 + (random() * 0.25);
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      const seed = getDateSeed();
-      const random = mulberry32(seed);
-      const colors = shuffleArray(basePalette, random);
-      const layout = generateGridLayout(random);
-      const container = document.getElementById('container');
-      const delay = 150;
-
-      // Create initial uniform boxes (4x4 grid of 3x3 boxes)
-      const initialBoxes = [];
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 4; col++) {
-          const box = document.createElement('div');
-          box.className = 'box';
-          box.style.gridColumn = `${col * 3 + 1} / ${col * 3 + 4}`;
-          box.style.gridRow = `${row * 3 + 1} / ${row * 3 + 4}`;
-          container.appendChild(box);
-          initialBoxes.push(box);
-        }
+      for (let i = 0; i < pearlCount; i++) {
+        forms.push({
+          kind: 'pearl',
+          nx: range(0.08, 0.92),
+          ny: range(0.08, 0.92),
+          radius: range(0.008, 0.024),
+          phase: range(0, Math.PI * 2),
+          driftSpeed: range(0.12, 0.24),
+          orbitRadius: range(0.03, 0.09),
+          color: oceanHues[4 + Math.floor(rand() * 5)],
+          alpha: range(0.28, 0.65),
+          depth: range(0.7, 1.2)
+        });
       }
 
-      // Remove extra initial boxes if layout has fewer, or add if more
-      while (initialBoxes.length > layout.length) {
-        const removed = initialBoxes.pop();
-        removed.remove();
+      // Pointer state in normalized canvas space [0..1]
+      const pointer = {
+        x: 0.5,
+        y: 0.5,
+        tx: 0.5,
+        ty: 0.5,
+        active: false,
+        influence: 0,
+        targetInfluence: 0
+      };
+
+      const ripples = [];
+
+      function updatePointerPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        pointer.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        pointer.ty = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
       }
-      while (initialBoxes.length < layout.length) {
-        const box = document.createElement('div');
-        box.className = 'box';
-        box.style.gridColumn = '1 / 4';
-        box.style.gridRow = '1 / 4';
-        box.style.opacity = '0';
-        container.appendChild(box);
-        initialBoxes.push(box);
-      }
 
-      // Get current minute-based lightness offset
-      const lightnessOffset = getMinuteLightnessOffset();
-
-      // Animate to final layout
-      initialBoxes.forEach((box, index) => {
-        const target = layout[index];
-        const baseColor = colors[index % colors.length];
-        const color = adjustColorLightness(baseColor, lightnessOffset);
-        const opacity = randomOpacity(random);
-
-        setTimeout(() => {
-          box.style.gridColumn = `${target.colStart} / ${target.colEnd}`;
-          box.style.gridRow = `${target.rowStart} / ${target.rowEnd}`;
-          box.style.backgroundColor = color;
-          box.style.opacity = opacity;
-        }, delay * (index + 1));
+      canvas.addEventListener('pointerenter', (e) => {
+        pointer.active = true;
+        pointer.targetInfluence = 1;
+        updatePointerPos(e.clientX, e.clientY);
       });
-    });
+
+      canvas.addEventListener('pointermove', (e) => {
+        pointer.active = true;
+        pointer.targetInfluence = 1;
+        updatePointerPos(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('pointerleave', () => {
+        pointer.active = false;
+        pointer.targetInfluence = 0;
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        updatePointerPos(e.clientX, e.clientY);
+        pointer.targetInfluence = 1;
+        if (!reducedMotion) {
+          ripples.push({
+            nx: pointer.tx,
+            ny: pointer.ty,
+            born: performance.now() * 0.001
+          });
+        }
+      });
+
+      const releaseTouch = (e) => {
+        if (e.pointerType !== 'mouse') {
+          pointer.targetInfluence = 0;
+        }
+      };
+      canvas.addEventListener('pointerup', releaseTouch);
+      canvas.addEventListener('pointercancel', releaseTouch);
+
+      // Keep canvas crisp on all DPI displays
+      let size = 460;
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        size = Math.max(1, rect.width);
+        canvas.width = Math.round(size * dpr);
+        canvas.height = Math.round(Math.max(1, rect.height) * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (reducedMotion) {
+          requestAnimationFrame(render);
+        }
+      }
+
+      const ro = new ResizeObserver(resizeCanvas);
+      ro.observe(canvas);
+      resizeCanvas();
+
+      // Draw a smooth closed organic blob using quadratic midpoint curves
+      function drawSmoothBlob(cx, cy, r, points, wobbleFreq, wobbleAmp, phase, t) {
+        const coords = [];
+        for (let i = 0; i < points; i++) {
+          const baseAngle = (i / points) * Math.PI * 2;
+          const wave =
+            Math.sin(baseAngle * 2 + t * wobbleFreq + phase) * wobbleAmp +
+            Math.cos(baseAngle * 3 - t * wobbleFreq * 0.7 + phase * 1.3) * (wobbleAmp * 0.55);
+          const pr = r * (1 + wave);
+          coords.push({
+            x: cx + Math.cos(baseAngle) * pr,
+            y: cy + Math.sin(baseAngle) * pr
+          });
+        }
+
+        ctx.beginPath();
+        const firstMidX = (coords[points - 1].x + coords[0].x) * 0.5;
+        const firstMidY = (coords[points - 1].y + coords[0].y) * 0.5;
+        ctx.moveTo(firstMidX, firstMidY);
+
+        for (let i = 0; i < points; i++) {
+          const curr = coords[i];
+          const next = coords[(i + 1) % points];
+          const midX = (curr.x + next.x) * 0.5;
+          const midY = (curr.y + next.y) * 0.5;
+          ctx.quadraticCurveTo(curr.x, curr.y, midX, midY);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Draw a smooth rounded capsule / sea-glass pebble
+      function drawRoundedPebble(cx, cy, rx, ry, angle) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        // Smooth superellipse / squircle-oval hybrid (no sharp corners)
+        const steps = 48;
+        const exp = 2.4;
+        for (let i = 0; i <= steps; i++) {
+          const theta = (i / steps) * Math.PI * 2;
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const x = Math.sign(cosT) * Math.pow(Math.abs(cosT), 2 / exp) * rx;
+          const y = Math.sign(sinT) * Math.pow(Math.abs(sinT), 2 / exp) * ry;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Real-world clock modulation: subtle tide & light across minutes and hours
+      function getClockMood() {
+        const now = new Date();
+        const minutes = now.getMinutes() + now.getSeconds() / 60;
+        const hours = now.getHours() + minutes / 60;
+        // Minute breath: -8 to +8 lightness shift
+        const lightShift = Math.sin((minutes / 60) * Math.PI * 2) * 8;
+        // Hour tidal hue shift: -10 to +10 deg
+        const hueShift = Math.sin((hours / 24) * Math.PI * 2) * 10;
+        return { lightShift, hueShift };
+      }
+
+      function render(nowMs) {
+        const t = reducedMotion ? 0 : nowMs * 0.001;
+        const { lightShift, hueShift } = getClockMood();
+
+        // Smooth pointer interpolation
+        pointer.x += (pointer.tx - pointer.x) * 0.05;
+        pointer.y += (pointer.ty - pointer.y) * 0.05;
+        pointer.influence += (pointer.targetInfluence - pointer.influence) * 0.04;
+
+        // Deep pelagic gradient backdrop modulated by time & pointer space
+        const bgShiftX = (pointer.x - 0.5) * size * 0.16 * pointer.influence;
+        const bgShiftY = (pointer.y - 0.5) * size * 0.16 * pointer.influence;
+        const bgGrad = ctx.createRadialGradient(
+          size * 0.42 + bgShiftX,
+          size * 0.35 + bgShiftY,
+          size * 0.05,
+          size * 0.5,
+          size * 0.5,
+          size * 0.85
+        );
+        bgGrad.addColorStop(0, hslString({ h: 192, s: 62, l: 21 }, 1, lightShift * 0.5, hueShift));
+        bgGrad.addColorStop(0.55, hslString({ h: 201, s: 66, l: 13 }, 1, lightShift * 0.35, hueShift));
+        bgGrad.addColorStop(1, hslString({ h: 210, s: 70, l: 8 }, 1, lightShift * 0.2, hueShift));
+
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Render organic ocean forms affected by time + spatial field + pointer
+        for (let i = 0; i < forms.length; i++) {
+          const f = forms[i];
+          const flow = currentVector(f.nx, f.ny, t);
+
+          // Gentle orbital + flow-field drift over time
+          let nx = f.nx + Math.cos(t * f.driftSpeed + f.phase) * f.orbitRadius + flow.dx * 0.025;
+          let ny = f.ny + Math.sin(t * f.driftSpeed * 0.85 + f.phase * 1.2) * f.orbitRadius + flow.dy * 0.025;
+
+          // Spatial reaction to pointer (gentle fluid parting & wake)
+          const dxp = nx - pointer.x;
+          const dyp = ny - pointer.y;
+          const dist = Math.hypot(dxp, dyp);
+          const radiusInfluence = 0.42;
+
+          let scaleBoost = 1;
+          if (dist < radiusInfluence && dist > 0.0001) {
+            const falloff = Math.pow(1 - dist / radiusInfluence, 2);
+            const push = falloff * 0.065 * f.depth * pointer.influence;
+            nx += (dxp / dist) * push;
+            ny += (dyp / dist) * push;
+            scaleBoost += falloff * 0.08 * pointer.influence;
+          }
+
+          const cx = nx * size;
+          const cy = ny * size;
+
+          // Subtle breathing in opacity & hue
+          const pulse = Math.sin(t * 0.35 + f.phase) * 0.05;
+          ctx.fillStyle = hslString(
+            f.color,
+            Math.max(0.12, Math.min(0.85, f.alpha + pulse)),
+            lightShift * 0.7,
+            hueShift + Math.sin(t * 0.1 + f.phase) * 4
+          );
+
+          if (f.kind === 'blob') {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(t * f.rotSpeed + f.phase);
+            drawSmoothBlob(
+              0,
+              0,
+              f.radius * size * scaleBoost,
+              f.points,
+              f.wobbleFreq,
+              f.wobbleAmp,
+              f.phase,
+              t
+            );
+            ctx.restore();
+          } else if (f.kind === 'pebble') {
+            const breathe = 1 + Math.sin(t * 0.4 + f.phase) * 0.06;
+            drawRoundedPebble(
+              cx,
+              cy,
+              f.rx * size * breathe * scaleBoost,
+              f.ry * size * breathe * scaleBoost,
+              f.angle + t * f.rotSpeed + flow.dx * 0.15
+            );
+          } else {
+            // Pearl / bioluminescent orb with soft radial glow
+            const r = f.radius * size * scaleBoost * (1 + Math.sin(t * 0.8 + f.phase) * 0.15);
+            const pearlGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
+            pearlGrad.addColorStop(0, hslString(f.color, f.alpha, lightShift + 10, hueShift));
+            pearlGrad.addColorStop(0.5, hslString(f.color, f.alpha * 0.35, lightShift, hueShift));
+            pearlGrad.addColorStop(1, hslString(f.color, 0, lightShift, hueShift));
+            ctx.fillStyle = pearlGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Subtle underwater caustic glow near pointer
+        if (pointer.influence > 0.01) {
+          const glow = ctx.createRadialGradient(
+            pointer.x * size,
+            pointer.y * size,
+            0,
+            pointer.x * size,
+            pointer.y * size,
+            size * 0.32
+          );
+          glow.addColorStop(0, `rgba(176, 236, 240, ${(0.11 * pointer.influence).toFixed(3)})`);
+          glow.addColorStop(1, 'rgba(176, 236, 240, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, size, size);
+        }
+
+        // Expanding soft water ripples on click/tap
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          const age = Math.max(0, t - rp.born);
+          const duration = 2.6;
+          if (age > duration) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          const progress = age / duration;
+          const easeOut = 1 - Math.pow(1 - progress, 3);
+          const radius = easeOut * size * 0.38;
+          if (radius <= 0) continue;
+          const alpha = (1 - progress) * 0.28;
+
+          ctx.beginPath();
+          ctx.arc(rp.nx * size, rp.ny * size, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(182, 238, 242, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        if (!reducedMotion) {
+          requestAnimationFrame(render);
+        }
+      }
+
+      requestAnimationFrame(render);
+    })();
   </script>
 </body>
 
