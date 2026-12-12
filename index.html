@@ -31,7 +31,7 @@
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg: hsl(var(--ambient-hue), 44%, 6%);
         --ink: #deeff3;
         --muted: #84a7b5;
@@ -41,6 +41,17 @@
           0 2px 4px rgba(0, 0, 0, 0.3),
           0 24px 60px -18px rgba(0, 0, 0, 0.72);
       }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: hsl(var(--ambient-hue), 44%, 6%);
+      --ink: #deeff3;
+      --muted: #84a7b5;
+      --focus: #7bd0de;
+      --frame-border: rgba(178, 226, 232, 0.16);
+      --frame-shadow:
+        0 2px 4px rgba(0, 0, 0, 0.3),
+        0 24px 60px -18px rgba(0, 0, 0, 0.72);
     }
 
     * {
@@ -132,7 +143,7 @@
     }
 
     .menu a,
-    .motion-toggle {
+    .control-btn {
       color: var(--muted);
       text-decoration: none;
       font-family: inherit;
@@ -151,8 +162,16 @@
       position: relative;
     }
 
+    .menu-sep {
+      display: none;
+      width: 1px;
+      height: 12px;
+      background-color: var(--frame-border);
+      margin: 0 0.125rem;
+    }
+
     .menu a::after,
-    .motion-toggle::after {
+    .control-btn::after {
       content: '';
       position: absolute;
       bottom: 10px;
@@ -166,24 +185,24 @@
     }
 
     .menu a:hover,
-    .motion-toggle:hover {
+    .control-btn:hover {
       color: var(--ink);
     }
 
     .menu a:hover::after,
-    .motion-toggle:hover::after {
+    .control-btn:hover::after {
       transform: scaleX(1);
     }
 
     .menu a:focus-visible,
-    .motion-toggle:focus-visible {
+    .control-btn:focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: 2px;
       border-radius: 6px;
       color: var(--ink);
     }
 
-    .motion-toggle svg {
+    .control-btn svg {
       width: 12px;
       height: 12px;
       fill: currentColor;
@@ -221,7 +240,11 @@
       }
 
       .menu {
-        gap: 0.75rem 1.25rem;
+        gap: 0.75rem 1.125rem;
+      }
+
+      .menu-sep {
+        display: inline-block;
       }
     }
 
@@ -255,17 +278,17 @@
       }
 
       .menu a,
-      .motion-toggle {
+      .control-btn {
         text-decoration: underline;
       }
 
       .menu a::after,
-      .motion-toggle::after {
+      .control-btn::after {
         display: none;
       }
 
       .menu a:focus-visible,
-      .motion-toggle:focus-visible {
+      .control-btn:focus-visible {
         outline: 2px solid Highlight;
       }
     }
@@ -276,19 +299,34 @@
   <main class="stage">
     <div class="container" id="container">
       <canvas id="ocean" tabindex="0" role="application"
-        aria-label="Daily generative bathymetric ocean print. Use arrow keys to shift currents, Space or Enter to send a wave pulse, and P to pause or resume motion."></canvas>
+        aria-label="Daily generative bathymetric ocean print. Use arrow keys to shift currents, Space or Enter to send a wave pulse, C to change colors, T for theme, and P to pause or resume motion."></canvas>
     </div>
   </main>
   <footer class="colophon">
     <h1 class="site-name">simeons.net</h1>
-    <nav class="menu" aria-label="Links and motion control">
+    <nav class="menu" aria-label="Links and artwork controls">
       <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="LinkedIn (opens in new tab)">LinkedIn</a>
       <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="GitHub (opens in new tab)">GitHub</a>
       <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="X (opens in new tab)">X</a>
-      <button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="false"
+      <span class="menu-sep" aria-hidden="true"></span>
+      <button type="button" class="control-btn" id="palette-toggle"
+        aria-label="Cycle ocean hue and saturation (shortcut C)">
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M6 1.3 C7.9 3.8 9.6 5.6 9.6 7.4 A3.6 3.6 0 1 1 2.4 7.4 C2.4 5.6 4.1 3.8 6 1.3 Z" />
+        </svg>
+        <span>Color</span>
+      </button>
+      <button type="button" class="control-btn" id="theme-toggle" aria-pressed="false"
+        aria-label="Switch to dark theme (shortcut T)">
+        <svg id="theme-icon" viewBox="0 0 12 12" aria-hidden="true">
+          <path d="M8.8 7.8 A4.2 4.2 0 0 1 4.2 3.2 A4.2 4.2 0 1 0 8.8 7.8 Z" />
+        </svg>
+        <span id="theme-label">Dark</span>
+      </button>
+      <button type="button" class="control-btn" id="motion-toggle" aria-pressed="false"
         aria-label="Pause ocean motion (shortcut P)">
         <svg id="motion-icon" viewBox="0 0 12 12" aria-hidden="true">
           <rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" />
@@ -305,12 +343,19 @@
       const canvas = document.getElementById('ocean');
       const container = document.getElementById('container');
       const ctx = canvas.getContext('2d');
+      const paletteToggle = document.getElementById('palette-toggle');
+      const themeToggle = document.getElementById('theme-toggle');
+      const themeIcon = document.getElementById('theme-icon');
+      const themeLabel = document.getElementById('theme-label');
       const motionToggle = document.getElementById('motion-toggle');
       const motionIcon = document.getElementById('motion-icon');
       const motionLabel = document.getElementById('motion-label');
       const a11yStatus = document.getElementById('a11y-status');
       const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
       let isPaused = motionQuery.matches;
+      let isDark = darkQuery.matches;
+      let hasThemeOverride = false;
 
       // Seeded PRNG (mulberry32)
       function mulberry32(seed) {
@@ -335,9 +380,10 @@
       const rand = mulberry32(getDateSeed());
       const range = (min, max) => min + rand() * (max - min);
 
-      // Disciplined matte screenprint ocean editions (no gradients, no glow)
+      // Disciplined matte screenprint ocean editions spanning hue & saturation moods
       const editions = [
         {
+          name: 'Pelagic',
           hue: 201,
           ground: { h: 202, s: 56, l: 11 },
           bands: [
@@ -349,6 +395,7 @@
           capsule: { h: 180, s: 50, l: 80 }
         },
         {
+          name: 'Trench',
           hue: 218,
           ground: { h: 220, s: 54, l: 9 },
           bands: [
@@ -360,6 +407,7 @@
           capsule: { h: 40, s: 32, l: 82 }
         },
         {
+          name: 'Kelp',
           hue: 174,
           ground: { h: 182, s: 46, l: 10 },
           bands: [
@@ -371,17 +419,19 @@
           capsule: { h: 163, s: 46, l: 82 }
         },
         {
+          name: 'Atoll',
           hue: 190,
-          ground: { h: 194, s: 48, l: 13 },
+          ground: { h: 194, s: 64, l: 13 },
           bands: [
-            { h: 191, s: 48, l: 21 },
-            { h: 185, s: 50, l: 32 },
-            { h: 178, s: 48, l: 45 }
+            { h: 190, s: 66, l: 22 },
+            { h: 184, s: 70, l: 34 },
+            { h: 177, s: 68, l: 47 }
           ],
-          line: { h: 182, s: 52, l: 80 },
-          capsule: { h: 178, s: 56, l: 85 }
+          line: { h: 181, s: 74, l: 82 },
+          capsule: { h: 176, s: 76, l: 87 }
         },
         {
+          name: 'Chart',
           hue: 196,
           ground: { h: 194, s: 24, l: 91 },
           bands: [
@@ -391,11 +441,23 @@
           ],
           line: { h: 204, s: 58, l: 22 },
           capsule: { h: 204, s: 54, l: 26 }
+        },
+        {
+          name: 'Storm',
+          hue: 208,
+          ground: { h: 210, s: 24, l: 12 },
+          bands: [
+            { h: 208, s: 22, l: 19 },
+            { h: 205, s: 20, l: 28 },
+            { h: 200, s: 18, l: 39 }
+          ],
+          line: { h: 202, s: 24, l: 76 },
+          capsule: { h: 198, s: 26, l: 82 }
         }
       ];
 
-      const edition = editions[Math.floor(rand() * editions.length)];
-      document.documentElement.style.setProperty('--ambient-hue', edition.hue);
+      let editionIndex = Math.floor(rand() * editions.length);
+      let edition = editions[editionIndex];
 
       function hsl(c, alpha = 1, lightShift = 0, hueShift = 0) {
         const h = (c.h + hueShift + 360) % 360;
@@ -405,7 +467,19 @@
           : `hsla(${h.toFixed(1)}, ${c.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
       }
 
-      container.style.backgroundColor = hsl(edition.ground);
+      function applyEdition(index, announce = false, redraw = false) {
+        editionIndex = ((index % editions.length) + editions.length) % editions.length;
+        edition = editions[editionIndex];
+        document.documentElement.style.setProperty('--ambient-hue', edition.hue);
+        container.style.backgroundColor = hsl(edition.ground);
+        paletteToggle.setAttribute('aria-label', `Cycle ocean colors, current: ${edition.name} (shortcut C)`);
+        if (announce) {
+          a11yStatus.textContent = `Ocean color: ${edition.name}.`;
+        }
+        if (redraw && isPaused) drawFrame();
+      }
+
+      applyEdition(editionIndex);
 
       // Subtle dry paper tooth (monochrome print grain)
       const grainCanvas = document.createElement('canvas');
@@ -478,6 +552,39 @@
 
       const pulses = [];
       const HALO_PX = 120;
+
+      function syncThemeUI() {
+        themeToggle.setAttribute('aria-pressed', String(isDark));
+        themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme (shortcut T)' : 'Switch to dark theme (shortcut T)');
+        themeLabel.textContent = isDark ? 'Light' : 'Dark';
+        themeIcon.innerHTML = isDark
+          ? '<circle cx="6" cy="6" r="2.7" /><path d="M6 1.1 V2.4 M6 9.6 V10.9 M1.1 6 H2.4 M9.6 6 H10.9 M2.5 2.5 L3.4 3.4 M8.6 8.6 L9.5 9.5 M9.5 2.5 L8.6 3.4 M3.4 8.6 L2.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none" />'
+          : '<path d="M8.8 7.8 A4.2 4.2 0 0 1 4.2 3.2 A4.2 4.2 0 1 0 8.8 7.8 Z" />';
+      }
+
+      function setTheme(nextDark, announce = false) {
+        isDark = nextDark;
+        document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        syncThemeUI();
+        if (announce) {
+          a11yStatus.textContent = isDark ? 'Dark theme enabled.' : 'Light theme enabled.';
+        }
+      }
+
+      paletteToggle.addEventListener('click', () => applyEdition(editionIndex + 1, true, true));
+
+      themeToggle.addEventListener('click', () => {
+        hasThemeOverride = true;
+        setTheme(!isDark, true);
+      });
+
+      darkQuery.addEventListener('change', (e) => {
+        if (!hasThemeOverride) {
+          setTheme(e.matches, false);
+        }
+      });
+
+      syncThemeUI();
 
       function syncMotionUI() {
         motionToggle.setAttribute('aria-pressed', String(isPaused));
@@ -614,8 +721,14 @@
       });
 
       window.addEventListener('keydown', (e) => {
-        if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (e.key === 'p' || e.key === 'P') {
           setPaused(!isPaused, true);
+        } else if (e.key === 't' || e.key === 'T') {
+          hasThemeOverride = true;
+          setTheme(!isDark, true);
+        } else if (e.key === 'c' || e.key === 'C') {
+          applyEdition(editionIndex + 1, true, true);
         }
       });
 
