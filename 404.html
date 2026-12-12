@@ -5,6 +5,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404 - simeons.net</title>
+  <meta name="description" content="Simeon Willbanks — daily generative ocean art.">
+  <meta name="theme-color" content="#ecf2f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#061016" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="404 - simeons.net">
+  <meta property="og:description" content="Simeon Willbanks — daily generative ocean art.">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
@@ -14,6 +20,8 @@
       --ink: #0d2430;
       --muted: #5a7684;
       --focus: #1c6b82;
+      --swell-hue: 192;
+      --swell-alpha: 0.085;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -23,6 +31,7 @@
         --ink: #deeff3;
         --muted: #7c9eab;
         --focus: #7bd0de;
+        --swell-alpha: 0.11;
       }
     }
 
@@ -50,7 +59,46 @@
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       padding: 2rem;
       gap: 2.25rem;
+      position: relative;
+      overflow: hidden;
       transition: background-color 0.4s ease;
+    }
+
+    /* Subtle ambient ocean wash unifying 404 with the home canvas */
+    .ocean-swell {
+      position: absolute;
+      width: min(72vw, 420px);
+      height: min(64vw, 360px);
+      border-radius: 56% 44% 62% 38% / 48% 58% 42% 52%;
+      background: radial-gradient(
+        circle at 42% 40%,
+        hsla(var(--swell-hue), 64%, 48%, var(--swell-alpha)) 0%,
+        hsla(var(--swell-hue), 58%, 42%, 0) 72%
+      );
+      pointer-events: none;
+      filter: blur(18px);
+      animation: swellDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes swellDrift {
+      0% {
+        transform: translate3d(-2%, -1%, 0) scale(1) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(2%, 1.5%, 0) scale(1.06) rotate(8deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ocean-swell {
+        animation: none;
+      }
+    }
+
+    .error-group,
+    .home-link {
+      position: relative;
+      z-index: 1;
     }
 
     .error-group {
@@ -84,7 +132,6 @@
       letter-spacing: 0.01em;
       padding: 0.25rem 0;
       transition: color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-      position: relative;
     }
 
     .home-link::after {
@@ -118,6 +165,7 @@
 </head>
 
 <body>
+  <div class="ocean-swell" aria-hidden="true"></div>
   <div class="error-group">
     <h1 class="error-code">404</h1>
     <p class="error-message">File not found</p>
@@ -126,17 +174,16 @@
 
   <script>
     (() => {
-      // Curated ocean HSL palette matching index.html
       const oceanHues = [
-        { h: 205, s: 64, l: 28 }, // abyssal navy
-        { h: 198, s: 60, l: 34 }, // deep pelagic
-        { h: 190, s: 56, l: 38 }, // ocean teal
-        { h: 181, s: 50, l: 43 }, // lagoon
-        { h: 174, s: 52, l: 48 }, // sea glass
-        { h: 191, s: 68, l: 50 }, // sunlit shallow
-        { h: 166, s: 42, l: 43 }, // kelp jade
-        { h: 211, s: 44, l: 41 }, // storm slate
-        { h: 184, s: 70, l: 54 }  // seafoam crest
+        { h: 205, s: 64, l: 26 }, // abyssal navy
+        { h: 198, s: 60, l: 30 }, // deep pelagic
+        { h: 190, s: 56, l: 32 }, // ocean teal
+        { h: 181, s: 50, l: 34 }, // lagoon
+        { h: 174, s: 52, l: 35 }, // sea glass
+        { h: 191, s: 64, l: 35 }, // sunlit shallow
+        { h: 166, s: 44, l: 32 }, // kelp jade
+        { h: 211, s: 46, l: 33 }, // storm slate
+        { h: 184, s: 62, l: 34 }  // seafoam crest
       ];
 
       function mulberry32(seed) {
@@ -163,7 +210,7 @@
         const minutes = now.getMinutes() + now.getSeconds() / 60;
         const hours = now.getHours() + minutes / 60;
         return {
-          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 7,
+          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 5,
           hueShift: Math.sin((hours / 24) * Math.PI * 2) * 9
         };
       }
@@ -177,8 +224,11 @@
         const { lightShift, hueShift } = getClockMood();
         const h = (baseColor.h + hueShift + 360) % 360;
         const isDark = darkScheme.matches;
-        const targetL = isDark ? baseColor.l + 18 : baseColor.l;
-        const l = Math.max(isDark ? 48 : 24, Math.min(isDark ? 76 : 50, targetL + lightShift));
+        // Strict contrast bounds: 20-36% in light mode, 54-74% in dark mode
+        const targetL = isDark ? baseColor.l + 30 : baseColor.l;
+        const l = Math.max(isDark ? 54 : 20, Math.min(isDark ? 74 : 36, targetL + lightShift));
+
+        document.documentElement.style.setProperty('--swell-hue', h.toFixed(1));
         errorCode.style.color = `hsl(${h.toFixed(1)}, ${baseColor.s}%, ${l.toFixed(1)}%)`;
       }
 

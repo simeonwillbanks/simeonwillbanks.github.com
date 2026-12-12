@@ -5,6 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>simeons.net</title>
+  <meta name="description" content="Simeon Willbanks — daily generative ocean art.">
+  <meta name="theme-color" content="#ecf2f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#061016" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="simeons.net">
+  <meta property="og:description" content="Simeon Willbanks — daily generative ocean art.">
+  <meta property="og:url" content="https://simeons.net/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="simeons.net">
+  <meta name="twitter:description" content="Simeon Willbanks — daily generative ocean art.">
   <link rel="icon"
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
@@ -173,14 +183,17 @@
 
 <body>
   <div class="container" id="container">
-    <canvas id="ocean" aria-label="Generative ocean abstract art"></canvas>
+    <canvas id="ocean" role="img" aria-label="Daily generative ocean abstract art"></canvas>
   </div>
   <footer class="colophon">
     <h1 class="site-name">simeons.net</h1>
     <nav class="menu" aria-label="Social links">
-      <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-      <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">X</a>
+      <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer"
+        aria-label="LinkedIn (opens in new tab)">LinkedIn</a>
+      <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
+        aria-label="GitHub (opens in new tab)">GitHub</a>
+      <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
+        aria-label="X (opens in new tab)">X</a>
     </nav>
   </footer>
 
@@ -214,18 +227,32 @@
       const rand = mulberry32(getDateSeed());
       const range = (min, max) => min + rand() * (max - min);
 
-      // Curated ocean HSL palette for tonal harmony
-      const oceanHues = [
-        { h: 205, s: 64, l: 16 }, // abyssal navy
-        { h: 198, s: 60, l: 24 }, // deep pelagic
-        { h: 190, s: 56, l: 33 }, // ocean teal
+      function shuffle(items) {
+        const copy = [...items];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(rand() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      // Curated ocean HSL palette, shuffled daily for distinct harmonic compositions
+      const baseOceanHues = [
+        { h: 205, s: 64, l: 17 }, // abyssal navy
+        { h: 198, s: 60, l: 25 }, // deep pelagic
+        { h: 190, s: 56, l: 34 }, // ocean teal
         { h: 181, s: 50, l: 42 }, // lagoon
         { h: 174, s: 52, l: 54 }, // sea glass
         { h: 191, s: 68, l: 62 }, // sunlit shallow
         { h: 166, s: 42, l: 46 }, // kelp jade
         { h: 211, s: 44, l: 36 }, // storm slate
-        { h: 184, s: 72, l: 78 }  // seafoam highlight
+        { h: 184, s: 72, l: 76 }  // seafoam highlight
       ];
+
+      const dailyPalette = shuffle(baseOceanHues);
+      const deepPalette = dailyPalette.map((c) => ({ ...c, l: Math.min(c.l, 36) }));
+      const midPalette = dailyPalette.filter((c) => c.l >= 24 && c.l <= 64);
+      const pearlPalette = dailyPalette.filter((c) => c.l >= 42);
 
       function hslString(color, alpha, lightShift = 0, hueShift = 0) {
         const h = (color.h + hueShift + 360) % 360;
@@ -265,16 +292,15 @@
       const focalX = rand() > 0.5 ? range(0.34, 0.44) : range(0.56, 0.66);
       const focalY = rand() > 0.5 ? range(0.35, 0.45) : range(0.55, 0.65);
 
-      const forms = [];
-      const blobCount = 4;
-      const pebbleCount = 7;
-      const pearlCount = 10;
+      const blobs = [];
+      const pebbles = [];
+      const pearls = [];
 
-      // 1. Deep pelagic anchor currents
-      for (let i = 0; i < blobCount; i++) {
-        const spreadAngle = (i / blobCount) * Math.PI * 2 + range(-0.4, 0.4);
+      // 1. Deep pelagic anchor currents (daily shuffled deep hues)
+      for (let i = 0; i < 4; i++) {
+        const spreadAngle = (i / 4) * Math.PI * 2 + range(-0.4, 0.4);
         const dist = range(0.14, 0.34);
-        forms.push({
+        blobs.push({
           kind: 'blob',
           nx: Math.max(0.16, Math.min(0.84, focalX + Math.cos(spreadAngle) * dist)),
           ny: Math.max(0.16, Math.min(0.84, focalY + Math.sin(spreadAngle) * dist)),
@@ -286,18 +312,18 @@
           driftSpeed: range(0.045, 0.09),
           orbitRadius: range(0.02, 0.055),
           rotSpeed: range(-0.035, 0.035),
-          color: oceanHues[i % 4],
+          color: deepPalette[i % deepPalette.length],
           alpha: range(0.32, 0.5),
           depth: range(0.25, 0.55)
         });
       }
 
-      // 2. Refractive sea-glass pebbles clustered with intentional rhythm
-      for (let i = 0; i < pebbleCount; i++) {
+      // 2. Refractive sea-glass pebbles
+      for (let i = 0; i < 7; i++) {
         const biasToFocus = i < 4 ? 0.65 : 0.25;
         const rawX = range(0.14, 0.86);
         const rawY = range(0.14, 0.86);
-        forms.push({
+        pebbles.push({
           kind: 'pebble',
           nx: rawX * (1 - biasToFocus) + (focalX + range(-0.22, 0.22)) * biasToFocus,
           ny: rawY * (1 - biasToFocus) + (focalY + range(-0.22, 0.22)) * biasToFocus,
@@ -308,17 +334,17 @@
           phase: range(0, Math.PI * 2),
           driftSpeed: range(0.07, 0.14),
           orbitRadius: range(0.02, 0.05),
-          color: oceanHues[2 + Math.floor(rand() * 6)],
+          color: midPalette[i % midPalette.length],
           alpha: range(0.28, 0.52),
           depth: range(0.55, 0.95)
         });
       }
 
       // 3. Sparse luminous pearls along the focal current
-      for (let i = 0; i < pearlCount; i++) {
+      for (let i = 0; i < 10; i++) {
         const theta = range(0, Math.PI * 2);
         const rad = range(0.06, 0.36);
-        forms.push({
+        pearls.push({
           kind: 'pearl',
           nx: Math.max(0.1, Math.min(0.9, focalX + Math.cos(theta) * rad)),
           ny: Math.max(0.1, Math.min(0.9, focalY + Math.sin(theta) * rad)),
@@ -326,65 +352,93 @@
           phase: range(0, Math.PI * 2),
           driftSpeed: range(0.1, 0.19),
           orbitRadius: range(0.025, 0.07),
-          color: oceanHues[4 + Math.floor(rand() * 5)],
+          color: pearlPalette[i % pearlPalette.length],
           alpha: range(0.32, 0.68),
           depth: range(0.8, 1.25)
         });
       }
 
-      // Pointer state in normalized canvas space [0..1]
+      // Sort each layer back-to-front by depth for clean aerial perspective
+      blobs.sort((a, b) => a.depth - b.depth);
+      pebbles.sort((a, b) => a.depth - b.depth);
+      pearls.sort((a, b) => a.depth - b.depth);
+      const forms = [...blobs, ...pebbles, ...pearls];
+
+      // Wall-clock seconds since UTC midnight for continuous entry across visits
+      const midnightMs = Date.UTC(
+        new Date().getUTCFullYear(),
+        new Date().getUTCMonth(),
+        new Date().getUTCDate()
+      );
+      const getWallSeconds = () => (Date.now() - midnightMs) * 0.001;
+      const staticT = getWallSeconds();
+
+      // Pointer state with 120px halo tracking & touch impulse hold
       const pointer = {
         x: focalX,
         y: focalY,
         tx: focalX,
         ty: focalY,
         influence: 0,
-        targetInfluence: 0
+        targetInfluence: 0,
+        touchHoldUntil: 0
       };
 
       const ripples = [];
+      const HALO_PX = 120;
 
-      function updatePointerPos(clientX, clientY) {
+      function updatePointerFromWindow(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        pointer.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-        pointer.ty = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+
+        const outX = Math.max(0, rect.left - clientX, clientX - rect.right);
+        const outY = Math.max(0, rect.top - clientY, clientY - rect.bottom);
+        const outsideDist = Math.hypot(outX, outY);
+
+        if (outsideDist <= HALO_PX) {
+          pointer.tx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          pointer.ty = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+          pointer.targetInfluence = 1 - outsideDist / HALO_PX;
+        } else {
+          pointer.targetInfluence = 0;
+        }
       }
 
-      canvas.addEventListener('pointerenter', (e) => {
-        pointer.targetInfluence = 1;
-        updatePointerPos(e.clientX, e.clientY);
+      window.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse' && performance.now() < pointer.touchHoldUntil) return;
+        updatePointerFromWindow(e.clientX, e.clientY);
+      }, { passive: true });
+
+      document.addEventListener('pointerleave', () => {
+        pointer.targetInfluence = 0;
       });
 
-      canvas.addEventListener('pointermove', (e) => {
-        pointer.targetInfluence = 1;
-        updatePointerPos(e.clientX, e.clientY);
-      });
-
-      canvas.addEventListener('pointerleave', () => {
+      window.addEventListener('blur', () => {
         pointer.targetInfluence = 0;
       });
 
       canvas.addEventListener('pointerdown', (e) => {
-        updatePointerPos(e.clientX, e.clientY);
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        pointer.tx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        pointer.ty = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
         pointer.targetInfluence = 1;
+
+        if (e.pointerType !== 'mouse') {
+          pointer.touchHoldUntil = performance.now() + 650;
+        }
+
         if (!reducedMotion) {
-          const now = performance.now() * 0.001;
+          const now = getWallSeconds();
           ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now, scale: 1, maxAlpha: 0.24 });
           ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now + 0.18, scale: 0.72, maxAlpha: 0.14 });
         }
       });
 
-      const releaseTouch = (e) => {
-        if (e.pointerType !== 'mouse') {
-          pointer.targetInfluence = 0;
-        }
-      };
-      canvas.addEventListener('pointerup', releaseTouch);
-      canvas.addEventListener('pointercancel', releaseTouch);
-
       // Keep canvas crisp on all DPI displays
       let size = 440;
+      let rafId = null;
+
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -393,13 +447,9 @@
         canvas.height = Math.round(Math.max(1, rect.height) * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (reducedMotion) {
-          requestAnimationFrame(render);
+          drawFrame();
         }
       }
-
-      const ro = new ResizeObserver(resizeCanvas);
-      ro.observe(canvas);
-      resizeCanvas();
 
       // Smooth closed organic blob using quadratic midpoint curves
       function drawSmoothBlob(cx, cy, r, points, wobbleFreq, wobbleAmp, phase, t) {
@@ -477,16 +527,27 @@
         };
       }
 
-      function render(nowMs) {
-        const t = reducedMotion ? 0 : nowMs * 0.001;
+      function drawFrame() {
+        const t = reducedMotion ? staticT : getWallSeconds();
         const { lightShift, hueShift } = getClockMood();
 
-        // Smooth fluid pointer damping
-        pointer.x += (pointer.tx - pointer.x) * 0.045;
-        pointer.y += (pointer.ty - pointer.y) * 0.045;
-        pointer.influence += (pointer.targetInfluence - pointer.influence) * 0.035;
+        // Release held touch impulse smoothly once hold duration completes
+        const desiredInfluence =
+          pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
+            ? 1
+            : pointer.targetInfluence;
+        if (pointer.touchHoldUntil > 0 && performance.now() >= pointer.touchHoldUntil) {
+          pointer.touchHoldUntil = 0;
+          pointer.targetInfluence = 0;
+        }
 
-        // Deep pelagic gradient backdrop modulated by focal balance, time & pointer space
+        // Smooth fluid pointer damping
+        pointer.x += (pointer.tx - pointer.x) * 0.055;
+        pointer.y += (pointer.ty - pointer.y) * 0.055;
+        pointer.influence += (desiredInfluence - pointer.influence) * 0.045;
+
+        // Deep pelagic gradient backdrop modulated by daily focal hue, time & pointer space
+        const backdropHue = dailyPalette[0].h;
         const bgShiftX = (pointer.x - 0.5) * size * 0.14 * pointer.influence;
         const bgShiftY = (pointer.y - 0.5) * size * 0.14 * pointer.influence;
         const bgGrad = ctx.createRadialGradient(
@@ -497,14 +558,14 @@
           size * 0.5,
           size * 0.9
         );
-        bgGrad.addColorStop(0, hslString({ h: 192, s: 60, l: 21 }, 1, lightShift * 0.45, hueShift));
-        bgGrad.addColorStop(0.55, hslString({ h: 201, s: 64, l: 12 }, 1, lightShift * 0.3, hueShift));
-        bgGrad.addColorStop(1, hslString({ h: 210, s: 68, l: 7 }, 1, lightShift * 0.15, hueShift));
+        bgGrad.addColorStop(0, hslString({ h: backdropHue, s: 60, l: 21 }, 1, lightShift * 0.45, hueShift));
+        bgGrad.addColorStop(0.55, hslString({ h: backdropHue + 8, s: 64, l: 12 }, 1, lightShift * 0.3, hueShift));
+        bgGrad.addColorStop(1, hslString({ h: backdropHue + 16, s: 68, l: 7 }, 1, lightShift * 0.15, hueShift));
 
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, size, size);
 
-        // Render layered ocean forms
+        // Render depth-sorted ocean forms
         for (let i = 0; i < forms.length; i++) {
           const f = forms[i];
           const flow = currentVector(f.nx, f.ny, t);
@@ -619,13 +680,41 @@
           ctx.fillStyle = grainPattern;
           ctx.fillRect(0, 0, size, size);
         }
+      }
 
-        if (!reducedMotion) {
-          requestAnimationFrame(render);
+      function tick() {
+        rafId = null;
+        if (document.hidden || reducedMotion) return;
+        drawFrame();
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startLoop() {
+        if (reducedMotion || document.hidden || rafId !== null) return;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
         }
       }
 
-      requestAnimationFrame(render);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopLoop();
+        else startLoop();
+      });
+
+      const ro = new ResizeObserver(resizeCanvas);
+      ro.observe(canvas);
+      resizeCanvas();
+
+      if (reducedMotion) {
+        drawFrame();
+      } else {
+        startLoop();
+      }
     })();
   </script>
 </body>
