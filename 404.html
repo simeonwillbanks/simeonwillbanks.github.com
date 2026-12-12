@@ -19,8 +19,8 @@
       --contour-rot: 0deg;
       --bg: hsl(var(--ambient-hue), 24%, 93%);
       --ink: #0d2430;
-      --muted: #55707d;
-      --focus: #1c6b82;
+      --muted: #435c69;
+      --focus: #145a70;
       --contour-alpha: 0.14;
     }
 
@@ -28,7 +28,7 @@
       :root {
         --bg: hsl(var(--ambient-hue), 44%, 6%);
         --ink: #deeff3;
-        --muted: #7c9eab;
+        --muted: #84a7b5;
         --focus: #7bd0de;
         --contour-alpha: 0.18;
       }
@@ -56,18 +56,24 @@
       background-color: var(--bg);
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       padding: 2rem;
-      gap: 2.25rem;
       position: relative;
-      overflow: hidden;
       transition: background-color 0.4s ease;
     }
 
-    /* Crisp bathymetric contour rings (zero blur, matching index.html print language) */
+    /* Own overflow wrapper so body remains scrollable at 400% zoom */
+    .contour-wrap {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
     .contour-bg {
-      position: absolute;
       width: min(115vw, 960px);
       height: min(115vw, 960px);
-      pointer-events: none;
       opacity: var(--contour-alpha);
     }
 
@@ -108,10 +114,13 @@
       }
     }
 
-    .error-group,
-    .home-link {
+    .error-main {
       position: relative;
       z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.75rem;
     }
 
     .error-group {
@@ -143,16 +152,20 @@
       font-size: 0.8125rem;
       font-weight: 400;
       letter-spacing: 0.01em;
-      padding: 0.25rem 0;
+      min-height: 44px;
+      padding: 0 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      position: relative;
       transition: color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .home-link::after {
       content: '';
       position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
+      bottom: 10px;
+      left: 0.25rem;
+      width: calc(100% - 0.5rem);
       height: 1px;
       background-color: var(--ink);
       transform: scaleX(0);
@@ -170,25 +183,43 @@
 
     .home-link:focus-visible {
       outline: 2px solid var(--focus);
-      outline-offset: 4px;
-      border-radius: 3px;
+      outline-offset: 2px;
+      border-radius: 6px;
       color: var(--ink);
+    }
+
+    @media (forced-colors: active) {
+      .home-link {
+        text-decoration: underline;
+      }
+
+      .home-link::after {
+        display: none;
+      }
+
+      .home-link:focus-visible {
+        outline: 2px solid Highlight;
+      }
     }
   </style>
 </head>
 
 <body>
-  <svg class="contour-bg" viewBox="0 0 600 600" aria-hidden="true">
-    <path d="M300,52 C432,54 538,142 544,274 C550,404 452,534 316,544 C180,554 62,456 58,318 C54,182 166,50 300,52 Z" />
-    <path d="M302,110 C402,114 484,184 488,284 C492,386 416,478 310,486 C206,494 116,416 114,312 C112,206 200,106 302,110 Z" />
-    <path d="M304,168 C374,174 428,224 432,292 C436,362 380,424 308,428 C236,432 172,374 170,302 C168,230 232,162 304,168 Z" />
-    <path d="M304,226 C346,230 378,260 380,300 C382,340 348,374 306,376 C264,378 228,342 226,300 C224,258 262,222 304,226 Z" />
-  </svg>
-  <div class="error-group">
-    <h1 class="error-code">404</h1>
-    <p class="error-message">File not found</p>
+  <div class="contour-wrap" aria-hidden="true">
+    <svg class="contour-bg" viewBox="0 0 600 600">
+      <path d="M300,52 C432,54 538,142 544,274 C550,404 452,534 316,544 C180,554 62,456 58,318 C54,182 166,50 300,52 Z" />
+      <path d="M302,110 C402,114 484,184 488,284 C492,386 416,478 310,486 C206,494 116,416 114,312 C112,206 200,106 302,110 Z" />
+      <path d="M304,168 C374,174 428,224 432,292 C436,362 380,424 308,428 C236,432 172,374 170,302 C168,230 232,162 304,168 Z" />
+      <path d="M304,226 C346,230 378,260 380,300 C382,340 348,374 306,376 C264,378 228,342 226,300 C224,258 262,222 304,226 Z" />
+    </svg>
   </div>
-  <a href="/" class="home-link">Back to home</a>
+  <main class="error-main">
+    <div class="error-group">
+      <h1 class="error-code">404</h1>
+      <p class="error-message">File not found</p>
+    </div>
+    <a href="/" class="home-link">Back to home</a>
+  </main>
 
   <script>
     (() => {

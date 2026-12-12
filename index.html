@@ -22,9 +22,9 @@
       --ambient-hue: 198;
       --bg: hsl(var(--ambient-hue), 24%, 93%);
       --ink: #0d2430;
-      --muted: #55707d;
-      --focus: #1c6b82;
-      --frame-border: rgba(13, 36, 48, 0.12);
+      --muted: #435c69;
+      --focus: #145a70;
+      --frame-border: rgba(13, 36, 48, 0.14);
       --frame-shadow:
         0 1px 2px rgba(7, 25, 36, 0.06),
         0 18px 46px -18px rgba(9, 36, 50, 0.2);
@@ -34,9 +34,9 @@
       :root {
         --bg: hsl(var(--ambient-hue), 44%, 6%);
         --ink: #deeff3;
-        --muted: #7c9eab;
+        --muted: #84a7b5;
         --focus: #7bd0de;
-        --frame-border: rgba(178, 226, 232, 0.14);
+        --frame-border: rgba(178, 226, 232, 0.16);
         --frame-shadow:
           0 2px 4px rgba(0, 0, 0, 0.3),
           0 24px 60px -18px rgba(0, 0, 0, 0.72);
@@ -56,24 +56,30 @@
     }
 
     body {
-      height: 100vh;
-      height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       background-color: var(--bg);
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       padding: 0.75rem;
-      gap: 0.875rem;
-      overflow: hidden;
+      gap: 0.5rem;
       transition: background-color 0.4s ease;
+    }
+
+    .stage {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 1640px;
+      min-height: 240px;
+      display: flex;
     }
 
     .container {
       flex: 1;
-      min-height: 0;
       width: 100%;
-      max-width: 1640px;
+      min-height: 240px;
       border: 1px solid var(--frame-border);
       border-radius: 26px;
       overflow: hidden;
@@ -83,11 +89,19 @@
       touch-action: manipulation;
     }
 
+    .container.is-focused {
+      box-shadow:
+        var(--frame-shadow),
+        0 0 0 3px var(--bg),
+        0 0 0 5px var(--focus);
+    }
+
     canvas {
       display: block;
       width: 100%;
       height: 100%;
       cursor: default;
+      outline: none;
     }
 
     .colophon {
@@ -97,8 +111,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 0.375rem;
-      padding: 0 0.5rem 0.25rem;
+      gap: 0.125rem;
+      padding: 0 0.5rem;
     }
 
     .site-name {
@@ -111,27 +125,39 @@
 
     .menu {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 1.5rem;
+      justify-content: center;
+      gap: 0.75rem 1rem;
     }
 
-    .menu a {
+    .menu a,
+    .motion-toggle {
       color: var(--muted);
       text-decoration: none;
+      font-family: inherit;
       font-size: 0.8125rem;
       font-weight: 400;
       letter-spacing: 0.01em;
-      padding: 0.25rem 0;
+      min-height: 44px;
+      padding: 0 0.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      background: none;
+      border: 0;
+      cursor: pointer;
       transition: color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
     }
 
-    .menu a::after {
+    .menu a::after,
+    .motion-toggle::after {
       content: '';
       position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
+      bottom: 10px;
+      left: 0.25rem;
+      width: calc(100% - 0.5rem);
       height: 1px;
       background-color: var(--ink);
       transform: scaleX(0);
@@ -139,25 +165,47 @@
       transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .menu a:hover {
+    .menu a:hover,
+    .motion-toggle:hover {
       color: var(--ink);
     }
 
-    .menu a:hover::after {
+    .menu a:hover::after,
+    .motion-toggle:hover::after {
       transform: scaleX(1);
     }
 
-    .menu a:focus-visible {
+    .menu a:focus-visible,
+    .motion-toggle:focus-visible {
       outline: 2px solid var(--focus);
-      outline-offset: 4px;
-      border-radius: 3px;
+      outline-offset: 2px;
+      border-radius: 6px;
       color: var(--ink);
+    }
+
+    .motion-toggle svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
 
     @media (min-width: 640px) {
       body {
-        padding: 1.25rem;
-        gap: 1.125rem;
+        padding: 1.25rem 1.25rem 0.875rem;
+        gap: 0.75rem;
       }
 
       .container {
@@ -165,7 +213,7 @@
       }
 
       .colophon {
-        gap: 0.5rem;
+        gap: 0.25rem;
       }
 
       .site-name {
@@ -173,14 +221,14 @@
       }
 
       .menu {
-        gap: 1.75rem;
+        gap: 0.75rem 1.25rem;
       }
     }
 
     @media (min-width: 1024px) {
       body {
-        padding: 1.75rem 2rem 1.375rem;
-        gap: 1rem;
+        padding: 1.75rem 2rem 1rem;
+        gap: 0.75rem;
       }
 
       .container {
@@ -194,30 +242,75 @@
         padding: 0 0.75rem;
       }
     }
+
+    @media (forced-colors: active) {
+      .container {
+        border: 1px solid CanvasText;
+      }
+
+      .container.is-focused {
+        box-shadow: none;
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+
+      .menu a,
+      .motion-toggle {
+        text-decoration: underline;
+      }
+
+      .menu a::after,
+      .motion-toggle::after {
+        display: none;
+      }
+
+      .menu a:focus-visible,
+      .motion-toggle:focus-visible {
+        outline: 2px solid Highlight;
+      }
+    }
   </style>
 </head>
 
 <body>
-  <div class="container" id="container">
-    <canvas id="ocean" role="img" aria-label="Daily generative bathymetric ocean print"></canvas>
-  </div>
+  <main class="stage">
+    <div class="container" id="container">
+      <canvas id="ocean" tabindex="0" role="application"
+        aria-label="Daily generative bathymetric ocean print. Use arrow keys to shift currents, Space or Enter to send a wave pulse, and P to pause or resume motion."></canvas>
+    </div>
+  </main>
   <footer class="colophon">
     <h1 class="site-name">simeons.net</h1>
-    <nav class="menu" aria-label="Social links">
+    <nav class="menu" aria-label="Links and motion control">
       <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="LinkedIn (opens in new tab)">LinkedIn</a>
       <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="GitHub (opens in new tab)">GitHub</a>
       <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer"
         aria-label="X (opens in new tab)">X</a>
+      <button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="false"
+        aria-label="Pause ocean motion (shortcut P)">
+        <svg id="motion-icon" viewBox="0 0 12 12" aria-hidden="true">
+          <rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" />
+          <rect x="7.4" y="1.5" width="2.4" height="9" rx="0.8" />
+        </svg>
+        <span id="motion-label">Pause</span>
+      </button>
     </nav>
+    <div class="sr-only" id="a11y-status" aria-live="polite"></div>
   </footer>
 
   <script>
     (() => {
       const canvas = document.getElementById('ocean');
+      const container = document.getElementById('container');
       const ctx = canvas.getContext('2d');
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const motionToggle = document.getElementById('motion-toggle');
+      const motionIcon = document.getElementById('motion-icon');
+      const motionLabel = document.getElementById('motion-label');
+      const a11yStatus = document.getElementById('a11y-status');
+      const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let isPaused = motionQuery.matches;
 
       // Seeded PRNG (mulberry32)
       function mulberry32(seed) {
@@ -312,7 +405,7 @@
           : `hsla(${h.toFixed(1)}, ${c.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
       }
 
-      document.getElementById('container').style.backgroundColor = hsl(edition.ground);
+      container.style.backgroundColor = hsl(edition.ground);
 
       // Subtle dry paper tooth (monochrome print grain)
       const grainCanvas = document.createElement('canvas');
@@ -370,9 +463,9 @@
         new Date().getUTCDate()
       );
       const getWallSeconds = () => (Date.now() - midnightMs) * 0.001;
-      const staticT = getWallSeconds();
+      let frozenT = getWallSeconds();
 
-      // Pointer & wave-pulse state (bends the scalar field directly—zero spotlight)
+      // Pointer & keyboard disturbance state
       const pointer = {
         x: 0.5,
         y: 0.5,
@@ -385,6 +478,36 @@
 
       const pulses = [];
       const HALO_PX = 120;
+
+      function syncMotionUI() {
+        motionToggle.setAttribute('aria-pressed', String(isPaused));
+        motionToggle.setAttribute('aria-label', isPaused ? 'Play ocean motion (shortcut P)' : 'Pause ocean motion (shortcut P)');
+        motionLabel.textContent = isPaused ? 'Play' : 'Pause';
+        motionIcon.innerHTML = isPaused
+          ? '<path d="M2.5 1.5 L10.2 6 L2.5 10.5 Z" />'
+          : '<rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" /><rect x="7.4" y="1.5" width="2.4" height="9" rx="0.8" />';
+      }
+
+      function setPaused(nextPaused, announce = false) {
+        isPaused = nextPaused;
+        if (isPaused) {
+          frozenT = getWallSeconds();
+          stopLoop();
+          drawFrame();
+        } else {
+          startLoop();
+        }
+        syncMotionUI();
+        if (announce) {
+          a11yStatus.textContent = isPaused ? 'Ocean motion paused.' : 'Ocean motion playing.';
+        }
+      }
+
+      motionToggle.addEventListener('click', () => setPaused(!isPaused, true));
+
+      motionQuery.addEventListener('change', (e) => {
+        setPaused(e.matches, false);
+      });
 
       function updatePointerFromWindow(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
@@ -421,8 +544,78 @@
           pointer.touchHoldUntil = performance.now() + 650;
         }
 
-        if (!reducedMotion) {
+        if (!isPaused) {
           pulses.push({ nx: pointer.tx, ny: pointer.ty, born: getWallSeconds() });
+        } else {
+          pointer.x = pointer.tx;
+          pointer.y = pointer.ty;
+          pointer.influence = 1;
+          drawFrame();
+        }
+      });
+
+      // Full keyboard accessibility for canvas currents, pulses, and pause shortcut
+      canvas.addEventListener('focus', () => {
+        if (canvas.matches(':focus-visible')) {
+          container.classList.add('is-focused');
+        }
+      });
+
+      canvas.addEventListener('blur', () => {
+        container.classList.remove('is-focused');
+        pointer.targetInfluence = 0;
+        if (isPaused) {
+          pointer.influence = 0;
+          drawFrame();
+        }
+      });
+
+      canvas.addEventListener('keydown', (e) => {
+        const step = 0.06;
+        let moved = false;
+
+        if (e.key === 'ArrowLeft') { pointer.tx = Math.max(0.06, pointer.tx - step); moved = true; }
+        else if (e.key === 'ArrowRight') { pointer.tx = Math.min(0.94, pointer.tx + step); moved = true; }
+        else if (e.key === 'ArrowUp') { pointer.ty = Math.max(0.06, pointer.ty - step); moved = true; }
+        else if (e.key === 'ArrowDown') { pointer.ty = Math.min(0.94, pointer.ty + step); moved = true; }
+        else if (e.key === ' ' || e.key === 'Enter') {
+          e.preventDefault();
+          pointer.targetInfluence = 1;
+          if (!isPaused) {
+            pulses.push({ nx: pointer.tx, ny: pointer.ty, born: getWallSeconds() });
+            a11yStatus.textContent = 'Wave pulse sent.';
+          } else {
+            pointer.x = pointer.tx;
+            pointer.y = pointer.ty;
+            pointer.influence = 1;
+            drawFrame();
+            a11yStatus.textContent = 'Current shifted while paused.';
+          }
+          return;
+        } else if (e.key === 'Escape') {
+          pointer.targetInfluence = 0;
+          if (isPaused) {
+            pointer.influence = 0;
+            drawFrame();
+          }
+          return;
+        }
+
+        if (moved) {
+          e.preventDefault();
+          pointer.targetInfluence = 1;
+          if (isPaused) {
+            pointer.x = pointer.tx;
+            pointer.y = pointer.ty;
+            pointer.influence = 1;
+            drawFrame();
+          }
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if ((e.key === 'p' || e.key === 'P') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          setPaused(!isPaused, true);
         }
       });
 
@@ -440,7 +633,7 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        if (reducedMotion) drawFrame();
+        if (isPaused) drawFrame();
       }
 
       // Evaluate the unified continuous scalar ocean heightfield at normalized (nx, ny)
@@ -619,7 +812,7 @@
       }
 
       function drawFrame() {
-        const t = reducedMotion ? staticT : getWallSeconds();
+        const t = isPaused ? frozenT : getWallSeconds();
         const { lightShift, hueShift } = getClockMood();
 
         // Prune finished field pulses
@@ -627,19 +820,21 @@
           if (t - pulses[i].born > 3.2) pulses.splice(i, 1);
         }
 
-        // Hold touch disturbance briefly before smooth release
-        const desiredInfluence =
-          pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
-            ? 1
-            : pointer.targetInfluence;
-        if (pointer.touchHoldUntil > 0 && performance.now() >= pointer.touchHoldUntil) {
-          pointer.touchHoldUntil = 0;
-          pointer.targetInfluence = 0;
-        }
+        if (!isPaused) {
+          // Hold touch disturbance briefly before smooth release
+          const desiredInfluence =
+            pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
+              ? 1
+              : pointer.targetInfluence;
+          if (pointer.touchHoldUntil > 0 && performance.now() >= pointer.touchHoldUntil) {
+            pointer.touchHoldUntil = 0;
+            pointer.targetInfluence = 0;
+          }
 
-        pointer.x += (pointer.tx - pointer.x) * 0.06;
-        pointer.y += (pointer.ty - pointer.y) * 0.06;
-        pointer.influence += (desiredInfluence - pointer.influence) * 0.05;
+          pointer.x += (pointer.tx - pointer.x) * 0.06;
+          pointer.y += (pointer.ty - pointer.y) * 0.06;
+          pointer.influence += (desiredInfluence - pointer.influence) * 0.05;
+        }
 
         // 1. Flat matte screenprint ocean ground
         ctx.fillStyle = hsl(edition.ground, 1, lightShift * 0.3, hueShift);
@@ -758,13 +953,13 @@
 
       function tick() {
         rafId = null;
-        if (document.hidden || reducedMotion) return;
+        if (document.hidden || isPaused) return;
         drawFrame();
         rafId = requestAnimationFrame(tick);
       }
 
       function startLoop() {
-        if (reducedMotion || document.hidden || rafId !== null) return;
+        if (isPaused || document.hidden || rafId !== null) return;
         rafId = requestAnimationFrame(tick);
       }
 
@@ -780,11 +975,12 @@
         else startLoop();
       });
 
+      syncMotionUI();
       const ro = new ResizeObserver(resizeCanvas);
       ro.observe(canvas);
       resizeCanvas();
 
-      if (reducedMotion) {
+      if (isPaused) {
         drawFrame();
       } else {
         startLoop();
