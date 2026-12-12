@@ -9,20 +9,28 @@
     href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%230c2d3e'/><text x='50' y='.92em' text-anchor='middle' font-size='72' font-family='-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif' font-weight='500' fill='%239ed8db'>s</text></svg>">
   <style>
     :root {
-      --bg: #eef4f6;
-      --ink: #0f2936;
-      --muted: #52707d;
-      --frame-border: rgba(15, 41, 54, 0.12);
-      --frame-shadow: 0 24px 60px -20px rgba(10, 38, 54, 0.22);
+      --bg: #ecf2f4;
+      --bg-glow: #f7fbfc;
+      --ink: #0d2430;
+      --muted: #5a7684;
+      --focus: #1c6b82;
+      --frame-border: rgba(13, 36, 48, 0.1);
+      --frame-shadow:
+        0 1px 2px rgba(7, 25, 36, 0.08),
+        0 20px 48px -16px rgba(9, 36, 50, 0.22);
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #07131a;
-        --ink: #d9ecef;
-        --muted: #7da2b0;
-        --frame-border: rgba(158, 216, 219, 0.14);
-        --frame-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65);
+        --bg: #061016;
+        --bg-glow: #0b1c26;
+        --ink: #deeff3;
+        --muted: #7c9eab;
+        --focus: #7bd0de;
+        --frame-border: rgba(178, 226, 232, 0.14);
+        --frame-shadow:
+          0 2px 4px rgba(0, 0, 0, 0.35),
+          0 28px 68px -18px rgba(0, 0, 0, 0.72);
       }
     }
 
@@ -32,71 +40,102 @@
       box-sizing: border-box;
     }
 
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       background-color: var(--bg);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      padding: 2rem;
-      gap: 2rem;
+      background-image: radial-gradient(circle at 50% 32%, var(--bg-glow) 0%, var(--bg) 72%);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      padding: 2.5rem 2rem;
+      gap: 2.25rem;
       transition: background-color 0.4s ease;
     }
 
     .container {
       width: 100%;
-      max-width: 460px;
+      max-width: 440px;
       aspect-ratio: 1;
-      border: 1.5px solid var(--frame-border);
-      border-radius: 36px;
+      border: 1px solid var(--frame-border);
+      border-radius: 40px;
       overflow: hidden;
-      background-color: #09202e;
+      background-color: #081e2b;
       box-shadow: var(--frame-shadow);
       position: relative;
       touch-action: manipulation;
+    }
+
+    /* Subtle optical glass rim highlight */
+    .container::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.05);
     }
 
     canvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
+      cursor: default;
+    }
+
+    .colophon {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.625rem;
     }
 
     .site-name {
-      font-size: 1.5rem;
+      font-size: 1.25rem;
       font-weight: 500;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
       color: var(--ink);
     }
 
     .menu {
       display: flex;
-      gap: 2rem;
+      align-items: center;
+      gap: 1.75rem;
     }
 
     .menu a {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.875rem;
+      font-size: 0.8125rem;
       font-weight: 400;
-      letter-spacing: 0.02em;
-      transition: color 0.2s ease;
+      letter-spacing: 0.01em;
+      padding: 0.25rem 0;
+      transition: color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
       position: relative;
     }
 
     .menu a::after {
       content: '';
       position: absolute;
-      bottom: -4px;
+      bottom: 0;
       left: 0;
-      width: 0;
-      height: 1.5px;
-      border-radius: 1px;
+      width: 100%;
+      height: 1px;
       background-color: var(--ink);
-      transition: width 0.25s ease;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .menu a:hover {
@@ -104,17 +143,25 @@
     }
 
     .menu a:hover::after {
-      width: 100%;
+      transform: scaleX(1);
+    }
+
+    .menu a:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 4px;
+      border-radius: 3px;
+      color: var(--ink);
     }
 
     @media (max-width: 640px) {
       body {
-        padding: 1.5rem;
+        padding: 1.75rem 1.5rem;
+        gap: 1.75rem;
       }
 
       .container {
         max-width: 100%;
-        border-radius: 28px;
+        border-radius: 30px;
       }
 
       .menu {
@@ -128,12 +175,14 @@
   <div class="container" id="container">
     <canvas id="ocean" aria-label="Generative ocean abstract art"></canvas>
   </div>
-  <h1 class="site-name">simeons.net</h1>
-  <nav class="menu">
-    <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-    <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">X</a>
-  </nav>
+  <footer class="colophon">
+    <h1 class="site-name">simeons.net</h1>
+    <nav class="menu" aria-label="Social links">
+      <a href="https://linkedin.com/in/simeonwillbanks" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="https://github.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://x.com/simeonwillbanks" target="_blank" rel="noopener noreferrer">X</a>
+    </nav>
+  </footer>
 
   <script>
     (() => {
@@ -165,102 +214,130 @@
       const rand = mulberry32(getDateSeed());
       const range = (min, max) => min + rand() * (max - min);
 
-      // Ocean palette in HSL for smooth time-based luminance & hue drift
+      // Curated ocean HSL palette for tonal harmony
       const oceanHues = [
-        { h: 204, s: 68, l: 18 }, // abyssal navy
-        { h: 196, s: 64, l: 26 }, // deep pelagic
-        { h: 188, s: 58, l: 35 }, // ocean teal
-        { h: 179, s: 52, l: 44 }, // lagoon
-        { h: 172, s: 56, l: 56 }, // sea glass
-        { h: 192, s: 72, l: 64 }, // sunlit shallow
-        { h: 164, s: 44, l: 48 }, // kelp jade
-        { h: 212, s: 48, l: 38 }, // storm slate
-        { h: 184, s: 76, l: 76 }  // seafoam crest
+        { h: 205, s: 64, l: 16 }, // abyssal navy
+        { h: 198, s: 60, l: 24 }, // deep pelagic
+        { h: 190, s: 56, l: 33 }, // ocean teal
+        { h: 181, s: 50, l: 42 }, // lagoon
+        { h: 174, s: 52, l: 54 }, // sea glass
+        { h: 191, s: 68, l: 62 }, // sunlit shallow
+        { h: 166, s: 42, l: 46 }, // kelp jade
+        { h: 211, s: 44, l: 36 }, // storm slate
+        { h: 184, s: 72, l: 78 }  // seafoam highlight
       ];
 
       function hslString(color, alpha, lightShift = 0, hueShift = 0) {
         const h = (color.h + hueShift + 360) % 360;
-        const l = Math.max(8, Math.min(92, color.l + lightShift));
+        const l = Math.max(7, Math.min(92, color.l + lightShift));
         return `hsla(${h.toFixed(1)}, ${color.s}%, ${l.toFixed(1)}%, ${alpha.toFixed(3)})`;
       }
+
+      // Subtle optical grain pattern to prevent gradient banding
+      const grainCanvas = document.createElement('canvas');
+      grainCanvas.width = 128;
+      grainCanvas.height = 128;
+      const gctx = grainCanvas.getContext('2d');
+      const imgData = gctx.createImageData(128, 128);
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        const v = Math.floor(rand() * 255);
+        imgData.data[i] = v;
+        imgData.data[i + 1] = v;
+        imgData.data[i + 2] = v;
+        imgData.data[i + 3] = 8;
+      }
+      gctx.putImageData(imgData, 0, 0);
+      const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
 
       // Smooth spatial wave field (time + space coupling)
       function currentVector(nx, ny, t) {
         const angle =
-          Math.sin(nx * 3.1 + t * 0.14) * 1.4 +
-          Math.cos(ny * 2.7 - t * 0.11) * 1.4 +
-          Math.sin((nx + ny) * 2.2 + t * 0.08);
+          Math.sin(nx * 3.0 + t * 0.12) * 1.35 +
+          Math.cos(ny * 2.6 - t * 0.095) * 1.35 +
+          Math.sin((nx + ny) * 2.1 + t * 0.07);
         return {
           dx: Math.cos(angle),
           dy: Math.sin(angle)
         };
       }
 
-      // Build organic rounded forms (blobs, pebbles, capsules, pearls)
-      const forms = [];
-      const blobCount = 6;
-      const pebbleCount = 9;
-      const pearlCount = 14;
+      // Daily golden-ratio focal composition for deliberate balance & negative space
+      const focalX = rand() > 0.5 ? range(0.34, 0.44) : range(0.56, 0.66);
+      const focalY = rand() > 0.5 ? range(0.35, 0.45) : range(0.55, 0.65);
 
+      const forms = [];
+      const blobCount = 4;
+      const pebbleCount = 7;
+      const pearlCount = 10;
+
+      // 1. Deep pelagic anchor currents
       for (let i = 0; i < blobCount; i++) {
+        const spreadAngle = (i / blobCount) * Math.PI * 2 + range(-0.4, 0.4);
+        const dist = range(0.14, 0.34);
         forms.push({
           kind: 'blob',
-          nx: range(0.15, 0.85),
-          ny: range(0.15, 0.85),
-          radius: range(0.18, 0.34),
-          points: 7 + Math.floor(rand() * 4),
-          wobbleFreq: range(0.25, 0.55),
-          wobbleAmp: range(0.1, 0.22),
+          nx: Math.max(0.16, Math.min(0.84, focalX + Math.cos(spreadAngle) * dist)),
+          ny: Math.max(0.16, Math.min(0.84, focalY + Math.sin(spreadAngle) * dist)),
+          radius: range(0.22, 0.36),
+          points: 7 + Math.floor(rand() * 3),
+          wobbleFreq: range(0.2, 0.42),
+          wobbleAmp: range(0.08, 0.18),
           phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.06, 0.14),
-          orbitRadius: range(0.03, 0.08),
-          rotSpeed: range(-0.05, 0.05),
-          color: oceanHues[Math.floor(rand() * 6)],
-          alpha: range(0.26, 0.48),
-          depth: range(0.3, 0.7)
+          driftSpeed: range(0.045, 0.09),
+          orbitRadius: range(0.02, 0.055),
+          rotSpeed: range(-0.035, 0.035),
+          color: oceanHues[i % 4],
+          alpha: range(0.32, 0.5),
+          depth: range(0.25, 0.55)
         });
       }
 
+      // 2. Refractive sea-glass pebbles clustered with intentional rhythm
       for (let i = 0; i < pebbleCount; i++) {
+        const biasToFocus = i < 4 ? 0.65 : 0.25;
+        const rawX = range(0.14, 0.86);
+        const rawY = range(0.14, 0.86);
         forms.push({
           kind: 'pebble',
-          nx: range(0.12, 0.88),
-          ny: range(0.12, 0.88),
-          rx: range(0.07, 0.19),
-          ry: range(0.045, 0.12),
+          nx: rawX * (1 - biasToFocus) + (focalX + range(-0.22, 0.22)) * biasToFocus,
+          ny: rawY * (1 - biasToFocus) + (focalY + range(-0.22, 0.22)) * biasToFocus,
+          rx: range(0.075, 0.185),
+          ry: range(0.048, 0.125),
           angle: range(0, Math.PI * 2),
-          rotSpeed: range(-0.08, 0.08),
+          rotSpeed: range(-0.055, 0.055),
           phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.09, 0.18),
-          orbitRadius: range(0.025, 0.065),
-          color: oceanHues[2 + Math.floor(rand() * (oceanHues.length - 2))],
-          alpha: range(0.24, 0.54),
-          depth: range(0.5, 1.0)
+          driftSpeed: range(0.07, 0.14),
+          orbitRadius: range(0.02, 0.05),
+          color: oceanHues[2 + Math.floor(rand() * 6)],
+          alpha: range(0.28, 0.52),
+          depth: range(0.55, 0.95)
         });
       }
 
+      // 3. Sparse luminous pearls along the focal current
       for (let i = 0; i < pearlCount; i++) {
+        const theta = range(0, Math.PI * 2);
+        const rad = range(0.06, 0.36);
         forms.push({
           kind: 'pearl',
-          nx: range(0.08, 0.92),
-          ny: range(0.08, 0.92),
-          radius: range(0.008, 0.024),
+          nx: Math.max(0.1, Math.min(0.9, focalX + Math.cos(theta) * rad)),
+          ny: Math.max(0.1, Math.min(0.9, focalY + Math.sin(theta) * rad)),
+          radius: range(0.008, 0.022),
           phase: range(0, Math.PI * 2),
-          driftSpeed: range(0.12, 0.24),
-          orbitRadius: range(0.03, 0.09),
+          driftSpeed: range(0.1, 0.19),
+          orbitRadius: range(0.025, 0.07),
           color: oceanHues[4 + Math.floor(rand() * 5)],
-          alpha: range(0.28, 0.65),
-          depth: range(0.7, 1.2)
+          alpha: range(0.32, 0.68),
+          depth: range(0.8, 1.25)
         });
       }
 
       // Pointer state in normalized canvas space [0..1]
       const pointer = {
-        x: 0.5,
-        y: 0.5,
-        tx: 0.5,
-        ty: 0.5,
-        active: false,
+        x: focalX,
+        y: focalY,
+        tx: focalX,
+        ty: focalY,
         influence: 0,
         targetInfluence: 0
       };
@@ -275,19 +352,16 @@
       }
 
       canvas.addEventListener('pointerenter', (e) => {
-        pointer.active = true;
         pointer.targetInfluence = 1;
         updatePointerPos(e.clientX, e.clientY);
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        pointer.active = true;
         pointer.targetInfluence = 1;
         updatePointerPos(e.clientX, e.clientY);
       });
 
       canvas.addEventListener('pointerleave', () => {
-        pointer.active = false;
         pointer.targetInfluence = 0;
       });
 
@@ -295,11 +369,9 @@
         updatePointerPos(e.clientX, e.clientY);
         pointer.targetInfluence = 1;
         if (!reducedMotion) {
-          ripples.push({
-            nx: pointer.tx,
-            ny: pointer.ty,
-            born: performance.now() * 0.001
-          });
+          const now = performance.now() * 0.001;
+          ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now, scale: 1, maxAlpha: 0.24 });
+          ripples.push({ nx: pointer.tx, ny: pointer.ty, born: now + 0.18, scale: 0.72, maxAlpha: 0.14 });
         }
       });
 
@@ -312,7 +384,7 @@
       canvas.addEventListener('pointercancel', releaseTouch);
 
       // Keep canvas crisp on all DPI displays
-      let size = 460;
+      let size = 440;
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -329,7 +401,7 @@
       ro.observe(canvas);
       resizeCanvas();
 
-      // Draw a smooth closed organic blob using quadratic midpoint curves
+      // Smooth closed organic blob using quadratic midpoint curves
       function drawSmoothBlob(cx, cy, r, points, wobbleFreq, wobbleAmp, phase, t) {
         const coords = [];
         for (let i = 0; i < points; i++) {
@@ -360,13 +432,13 @@
         ctx.fill();
       }
 
-      // Draw a smooth rounded capsule / sea-glass pebble
-      function drawRoundedPebble(cx, cy, rx, ry, angle) {
+      // Smooth rounded sea-glass pebble with subtle specular gradient and edge rim
+      function drawRoundedPebble(cx, cy, rx, ry, angle, color, alpha, lightShift, hueShift) {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(angle);
         ctx.beginPath();
-        // Smooth superellipse / squircle-oval hybrid (no sharp corners)
+
         const steps = 48;
         const exp = 2.4;
         for (let i = 0; i <= steps; i++) {
@@ -379,7 +451,18 @@
           else ctx.lineTo(x, y);
         }
         ctx.closePath();
+
+        const maxR = Math.max(rx, ry);
+        const grad = ctx.createRadialGradient(-rx * 0.25, -ry * 0.25, maxR * 0.08, 0, 0, maxR * 1.15);
+        grad.addColorStop(0, hslString(color, Math.min(0.85, alpha * 1.15), lightShift + 10, hueShift));
+        grad.addColorStop(1, hslString(color, alpha * 0.72, lightShift - 4, hueShift));
+        ctx.fillStyle = grad;
         ctx.fill();
+
+        ctx.strokeStyle = hslString(color, alpha * 0.35, lightShift + 24, hueShift);
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+
         ctx.restore();
       }
 
@@ -388,50 +471,48 @@
         const now = new Date();
         const minutes = now.getMinutes() + now.getSeconds() / 60;
         const hours = now.getHours() + minutes / 60;
-        // Minute breath: -8 to +8 lightness shift
-        const lightShift = Math.sin((minutes / 60) * Math.PI * 2) * 8;
-        // Hour tidal hue shift: -10 to +10 deg
-        const hueShift = Math.sin((hours / 24) * Math.PI * 2) * 10;
-        return { lightShift, hueShift };
+        return {
+          lightShift: Math.sin((minutes / 60) * Math.PI * 2) * 7,
+          hueShift: Math.sin((hours / 24) * Math.PI * 2) * 9
+        };
       }
 
       function render(nowMs) {
         const t = reducedMotion ? 0 : nowMs * 0.001;
         const { lightShift, hueShift } = getClockMood();
 
-        // Smooth pointer interpolation
-        pointer.x += (pointer.tx - pointer.x) * 0.05;
-        pointer.y += (pointer.ty - pointer.y) * 0.05;
-        pointer.influence += (pointer.targetInfluence - pointer.influence) * 0.04;
+        // Smooth fluid pointer damping
+        pointer.x += (pointer.tx - pointer.x) * 0.045;
+        pointer.y += (pointer.ty - pointer.y) * 0.045;
+        pointer.influence += (pointer.targetInfluence - pointer.influence) * 0.035;
 
-        // Deep pelagic gradient backdrop modulated by time & pointer space
-        const bgShiftX = (pointer.x - 0.5) * size * 0.16 * pointer.influence;
-        const bgShiftY = (pointer.y - 0.5) * size * 0.16 * pointer.influence;
+        // Deep pelagic gradient backdrop modulated by focal balance, time & pointer space
+        const bgShiftX = (pointer.x - 0.5) * size * 0.14 * pointer.influence;
+        const bgShiftY = (pointer.y - 0.5) * size * 0.14 * pointer.influence;
         const bgGrad = ctx.createRadialGradient(
-          size * 0.42 + bgShiftX,
-          size * 0.35 + bgShiftY,
-          size * 0.05,
+          size * focalX + bgShiftX,
+          size * focalY + bgShiftY,
+          size * 0.04,
           size * 0.5,
           size * 0.5,
-          size * 0.85
+          size * 0.9
         );
-        bgGrad.addColorStop(0, hslString({ h: 192, s: 62, l: 21 }, 1, lightShift * 0.5, hueShift));
-        bgGrad.addColorStop(0.55, hslString({ h: 201, s: 66, l: 13 }, 1, lightShift * 0.35, hueShift));
-        bgGrad.addColorStop(1, hslString({ h: 210, s: 70, l: 8 }, 1, lightShift * 0.2, hueShift));
+        bgGrad.addColorStop(0, hslString({ h: 192, s: 60, l: 21 }, 1, lightShift * 0.45, hueShift));
+        bgGrad.addColorStop(0.55, hslString({ h: 201, s: 64, l: 12 }, 1, lightShift * 0.3, hueShift));
+        bgGrad.addColorStop(1, hslString({ h: 210, s: 68, l: 7 }, 1, lightShift * 0.15, hueShift));
 
         ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, size, size);
 
-        // Render organic ocean forms affected by time + spatial field + pointer
+        // Render layered ocean forms
         for (let i = 0; i < forms.length; i++) {
           const f = forms[i];
           const flow = currentVector(f.nx, f.ny, t);
 
-          // Gentle orbital + flow-field drift over time
-          let nx = f.nx + Math.cos(t * f.driftSpeed + f.phase) * f.orbitRadius + flow.dx * 0.025;
-          let ny = f.ny + Math.sin(t * f.driftSpeed * 0.85 + f.phase * 1.2) * f.orbitRadius + flow.dy * 0.025;
+          let nx = f.nx + Math.cos(t * f.driftSpeed + f.phase) * f.orbitRadius + flow.dx * 0.022;
+          let ny = f.ny + Math.sin(t * f.driftSpeed * 0.85 + f.phase * 1.2) * f.orbitRadius + flow.dy * 0.022;
 
-          // Spatial reaction to pointer (gentle fluid parting & wake)
+          // Spatial reaction to pointer (fluid parting & depth parallax)
           const dxp = nx - pointer.x;
           const dyp = ny - pointer.y;
           const dist = Math.hypot(dxp, dyp);
@@ -440,25 +521,20 @@
           let scaleBoost = 1;
           if (dist < radiusInfluence && dist > 0.0001) {
             const falloff = Math.pow(1 - dist / radiusInfluence, 2);
-            const push = falloff * 0.065 * f.depth * pointer.influence;
+            const push = falloff * 0.058 * f.depth * pointer.influence;
             nx += (dxp / dist) * push;
             ny += (dyp / dist) * push;
-            scaleBoost += falloff * 0.08 * pointer.influence;
+            scaleBoost += falloff * 0.065 * pointer.influence;
           }
 
           const cx = nx * size;
           const cy = ny * size;
-
-          // Subtle breathing in opacity & hue
-          const pulse = Math.sin(t * 0.35 + f.phase) * 0.05;
-          ctx.fillStyle = hslString(
-            f.color,
-            Math.max(0.12, Math.min(0.85, f.alpha + pulse)),
-            lightShift * 0.7,
-            hueShift + Math.sin(t * 0.1 + f.phase) * 4
-          );
+          const pulse = Math.sin(t * 0.32 + f.phase) * 0.045;
+          const formAlpha = Math.max(0.12, Math.min(0.85, f.alpha + pulse));
+          const formHueShift = hueShift + Math.sin(t * 0.09 + f.phase) * 3.5;
 
           if (f.kind === 'blob') {
+            ctx.fillStyle = hslString(f.color, formAlpha, lightShift * 0.6, formHueShift);
             ctx.save();
             ctx.translate(cx, cy);
             ctx.rotate(t * f.rotSpeed + f.phase);
@@ -474,24 +550,27 @@
             );
             ctx.restore();
           } else if (f.kind === 'pebble') {
-            const breathe = 1 + Math.sin(t * 0.4 + f.phase) * 0.06;
+            const breathe = 1 + Math.sin(t * 0.36 + f.phase) * 0.05;
             drawRoundedPebble(
               cx,
               cy,
               f.rx * size * breathe * scaleBoost,
               f.ry * size * breathe * scaleBoost,
-              f.angle + t * f.rotSpeed + flow.dx * 0.15
+              f.angle + t * f.rotSpeed + flow.dx * 0.14,
+              f.color,
+              formAlpha,
+              lightShift * 0.7,
+              formHueShift
             );
           } else {
-            // Pearl / bioluminescent orb with soft radial glow
-            const r = f.radius * size * scaleBoost * (1 + Math.sin(t * 0.8 + f.phase) * 0.15);
-            const pearlGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.2);
-            pearlGrad.addColorStop(0, hslString(f.color, f.alpha, lightShift + 10, hueShift));
-            pearlGrad.addColorStop(0.5, hslString(f.color, f.alpha * 0.35, lightShift, hueShift));
-            pearlGrad.addColorStop(1, hslString(f.color, 0, lightShift, hueShift));
+            const r = f.radius * size * scaleBoost * (1 + Math.sin(t * 0.75 + f.phase) * 0.14);
+            const pearlGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.4);
+            pearlGrad.addColorStop(0, hslString(f.color, f.alpha, lightShift + 12, formHueShift));
+            pearlGrad.addColorStop(0.45, hslString(f.color, f.alpha * 0.32, lightShift, formHueShift));
+            pearlGrad.addColorStop(1, hslString(f.color, 0, lightShift, formHueShift));
             ctx.fillStyle = pearlGrad;
             ctx.beginPath();
-            ctx.arc(cx, cy, r * 2.2, 0, Math.PI * 2);
+            ctx.arc(cx, cy, r * 2.4, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -506,32 +585,39 @@
             pointer.y * size,
             size * 0.32
           );
-          glow.addColorStop(0, `rgba(176, 236, 240, ${(0.11 * pointer.influence).toFixed(3)})`);
-          glow.addColorStop(1, 'rgba(176, 236, 240, 0)');
+          glow.addColorStop(0, `rgba(182, 238, 242, ${(0.095 * pointer.influence).toFixed(3)})`);
+          glow.addColorStop(1, 'rgba(182, 238, 242, 0)');
           ctx.fillStyle = glow;
           ctx.fillRect(0, 0, size, size);
         }
 
-        // Expanding soft water ripples on click/tap
+        // Concentric water ripples on click/tap
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
-          const age = Math.max(0, t - rp.born);
-          const duration = 2.6;
+          const age = t - rp.born;
+          if (age < 0) continue;
+          const duration = 2.8;
           if (age > duration) {
             ripples.splice(i, 1);
             continue;
           }
           const progress = age / duration;
           const easeOut = 1 - Math.pow(1 - progress, 3);
-          const radius = easeOut * size * 0.38;
+          const radius = easeOut * size * 0.38 * rp.scale;
           if (radius <= 0) continue;
-          const alpha = (1 - progress) * 0.28;
+          const alpha = (1 - progress) * rp.maxAlpha;
 
           ctx.beginPath();
           ctx.arc(rp.nx * size, rp.ny * size, radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(182, 238, 242, ${alpha.toFixed(3)})`;
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = `rgba(190, 242, 246, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.25;
           ctx.stroke();
+        }
+
+        // Tactile optical film grain overlay
+        if (grainPattern) {
+          ctx.fillStyle = grainPattern;
+          ctx.fillRect(0, 0, size, size);
         }
 
         if (!reducedMotion) {
