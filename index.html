@@ -618,8 +618,16 @@
         setPaused(e.matches, false);
       });
 
+      let canvasRect = canvas.getBoundingClientRect();
+
+      function refreshRect() {
+        canvasRect = canvas.getBoundingClientRect();
+      }
+
+      window.addEventListener('scroll', refreshRect, { passive: true });
+
       function updatePointerFromWindow(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
+        const rect = canvasRect;
         if (!rect.width || !rect.height) return;
         const outX = Math.max(0, rect.left - clientX, clientX - rect.right);
         const outY = Math.max(0, rect.top - clientY, clientY - rect.bottom);
@@ -643,7 +651,8 @@
       window.addEventListener('blur', () => { pointer.targetInfluence = 0; });
 
       canvas.addEventListener('pointerdown', (e) => {
-        const rect = canvas.getBoundingClientRect();
+        refreshRect();
+        const rect = canvasRect;
         if (!rect.width || !rect.height) return;
         pointer.tx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
         pointer.ty = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
@@ -739,8 +748,52 @@
       let unit = 600;
       let rafId = null;
 
+      // Reusable scratch buffers for zero-GC per-frame rendering
+      let gridCols = 0;
+      let gridRows = 0;
+      let grid = new Float32Array(0);
+      let colUx = new Float32Array(0);
+      let colWarpY = new Float32Array(0);
+      let nextEdge = new Int32Array(0);
+      let edgeX = new Float32Array(0);
+      let edgeY = new Float32Array(0);
+      let startEdges = new Int32Array(0);
+      let loopX = new Float32Array(0);
+      let loopY = new Float32Array(0);
+
+      const CAP_BUCKETS = 6;
+      const CAP_ALPHAS = [0.14, 0.2, 0.27, 0.34, 0.4, 0.46];
+      const capCoords = Array.from({ length: CAP_BUCKETS }, () => new Float32Array(1024));
+      const capCounts = new Int32Array(CAP_BUCKETS);
+
+      const modePhases = new Float64Array(modes.length);
+      const shoalX = new Float64Array(shoals.length);
+      const shoalY = new Float64Array(shoals.length);
+      const shoalInv2S = new Float64Array(shoals.length);
+      for (let i = 0; i < shoals.length; i++) {
+        shoalInv2S[i] = 1 / (2 * shoals[i].sigma * shoals[i].sigma);
+      }
+
+      function ensureGridBuffers(cols, rows) {
+        if (cols === gridCols && rows === gridRows) return;
+        gridCols = cols;
+        gridRows = rows;
+        const vCount = (cols + 1) * (rows + 1);
+        const edgeCap = cols * (rows + 1) + (cols + 1) * rows;
+        grid = new Float32Array(vCount);
+        colUx = new Float32Array(cols + 1);
+        colWarpY = new Float32Array(cols + 1);
+        nextEdge = new Int32Array(edgeCap);
+        edgeX = new Float32Array(edgeCap);
+        edgeY = new Float32Array(edgeCap);
+        startEdges = new Int32Array(edgeCap);
+        loopX = new Float32Array(edgeCap);
+        loopY = new Float32Array(edgeCap);
+      }
+
       function resizeCanvas() {
         const rect = canvas.getBoundingClientRect();
+        canvasRect = rect;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         width = Math.max(1, rect.width);
         height = Math.max(1, rect.height);
@@ -751,72 +804,27 @@
         drawFrame();
       }
 
-      // Evaluate the unified continuous scalar ocean heightfield at normalized (nx, ny)
-      function sampleField(nx, ny, t, aspectX, aspectY) {
-        const ux = (nx - 0.5) * aspectX;
-        const uy = (ny - 0.5) * aspectY;
-
-        // Domain warping breaks planar wave periodicity into curling eddies & coves
-        const wx = ux + Math.sin(uy * 1.45 + t * 0.045 + warpPhase) * 0.32;
-        const wy = uy + Math.cos(ux * 1.35 - t * 0.04 + warpPhase * 1.3) * 0.32;
-
-        let val = 0;
-        for (let i = 0; i < modes.length; i++) {
-          const m = modes[i];
-          val += Math.sin(wx * m.kx + wy * m.ky + t * m.speed + m.phase) * m.amp;
-        }
-        val *= 0.46;
-
-        for (let i = 0; i < shoals.length; i++) {
-          const s = shoals[i];
-          const sx = s.nx + Math.cos(t * 0.04 + s.driftPhase) * 0.035;
-          const sy = s.ny + Math.sin(t * 0.035 + s.driftPhase) * 0.035;
-          const dx = (nx - sx) * aspectX;
-          const dy = (ny - sy) * aspectY;
-          val += s.amp * Math.exp(-(dx * dx + dy * dy) / (2 * s.sigma * s.sigma));
-        }
-
-        // Spatial pointer disturbance dips the local water surface smoothly
-        if (pointer.influence > 0.005) {
-          const pdx = (nx - pointer.x) * aspectX;
-          const pdy = (ny - pointer.y) * aspectY;
-          const d2 = pdx * pdx + pdy * pdy;
-          val -= 0.42 * pointer.influence * Math.exp(-d2 / 0.045);
-        }
-
-        // Expanding click/tap wave disturbance inside the heightfield itself
-        for (let i = 0; i < pulses.length; i++) {
-          const p = pulses[i];
-          const age = t - p.born;
-          if (age < 0 || age > 3.2) continue;
-          const dx = (nx - p.nx) * aspectX;
-          const dy = (ny - p.ny) * aspectY;
-          const dist = Math.hypot(dx, dy);
-          const waveR = age * 0.24;
-          const band = Math.exp(-Math.pow(dist - waveR, 2) / 0.0038);
-          const fade = 1 - age / 3.2;
-          val += Math.sin((dist - waveR) * 34) * 0.24 * band * fade;
-        }
-
-        return val;
-      }
-
-      // Marching Squares with topological edge chaining -> closed smooth Bezier loops
-      function extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, threshold) {
-        const edgeMap = new Map();
-        let totalSegs = 0;
+      // Zero-allocation Marching Squares tracing directly into ctx.beginPath()
+      function traceContours(cols, rows, cw, ch, offsetX, offsetY, threshold) {
+        const vStride = cols + 1;
+        const hCount = cols * (rows + 1);
+        nextEdge.fill(-1);
+        let segCount = 0;
 
         for (let j = 0; j < rows; j++) {
-          const row0 = grid[j];
-          const row1 = grid[j + 1];
+          const row0 = j * vStride;
+          const row1 = row0 + vStride;
           const y0 = offsetY + j * ch;
           const y1 = y0 + ch;
+          const hRow0 = j * cols;
+          const hRow1 = hRow0 + cols;
+          const vRow = hCount + j * vStride;
 
           for (let i = 0; i < cols; i++) {
-            let tl = row0[i];
-            let tr = row0[i + 1];
-            let br = row1[i + 1];
-            let bl = row1[i];
+            let tl = grid[row0 + i];
+            let tr = grid[row0 + i + 1];
+            let br = grid[row1 + i + 1];
+            let bl = grid[row1 + i];
 
             if (tl === threshold) tl += 1e-5;
             if (tr === threshold) tr += 1e-5;
@@ -833,87 +841,100 @@
 
             const x0 = offsetX + i * cw;
             const x1 = x0 + cw;
+            const tId = hRow0 + i;
+            const rId = vRow + i + 1;
+            const bId = hRow1 + i;
+            const lId = vRow + i;
 
-            let ptT, ptR, ptB, ptL;
-            const getT = () => ptT || (ptT = { key: `H:${i}:${j}`, x: x0 + ((threshold - tl) / (tr - tl)) * cw, y: y0 });
-            const getR = () => ptR || (ptR = { key: `V:${i + 1}:${j}`, x: x1, y: y0 + ((threshold - tr) / (br - tr)) * ch });
-            const getB = () => ptB || (ptB = { key: `H:${i}:${j + 1}`, x: x0 + ((threshold - bl) / (br - bl)) * cw, y: y1 });
-            const getL = () => ptL || (ptL = { key: `V:${i}:${j}`, x: x0, y: y0 + ((threshold - tl) / (bl - tl)) * ch });
-
-            const addSeg = (a, b) => {
-              edgeMap.set(a.key, { a, b });
-              totalSegs++;
-            };
+            if (idx === 8 || idx === 7 || idx === 4 || idx === 11 || idx === 5 || idx === 10 || idx === 9 || idx === 6) {
+              edgeX[tId] = x0 + ((threshold - tl) / (tr - tl)) * cw;
+              edgeY[tId] = y0;
+            }
+            if (idx === 4 || idx === 11 || idx === 2 || idx === 13 || idx === 5 || idx === 10 || idx === 3 || idx === 12) {
+              edgeX[rId] = x1;
+              edgeY[rId] = y0 + ((threshold - tr) / (br - tr)) * ch;
+            }
+            if (idx === 2 || idx === 13 || idx === 1 || idx === 14 || idx === 5 || idx === 10 || idx === 9 || idx === 6) {
+              edgeX[bId] = x0 + ((threshold - bl) / (br - bl)) * cw;
+              edgeY[bId] = y1;
+            }
+            if (idx === 1 || idx === 14 || idx === 8 || idx === 7 || idx === 5 || idx === 10 || idx === 3 || idx === 12) {
+              edgeX[lId] = x0;
+              edgeY[lId] = y0 + ((threshold - tl) / (bl - tl)) * ch;
+            }
 
             switch (idx) {
-              case 1: addSeg(getL(), getB()); break;
-              case 2: addSeg(getB(), getR()); break;
-              case 3: addSeg(getL(), getR()); break;
-              case 4: addSeg(getR(), getT()); break;
+              case 1: nextEdge[lId] = bId; startEdges[segCount++] = lId; break;
+              case 2: nextEdge[bId] = rId; startEdges[segCount++] = bId; break;
+              case 3: nextEdge[lId] = rId; startEdges[segCount++] = lId; break;
+              case 4: nextEdge[rId] = tId; startEdges[segCount++] = rId; break;
               case 5: {
-                const avg = (tl + tr + br + bl) * 0.25;
-                if (avg >= threshold) { addSeg(getL(), getT()); addSeg(getR(), getB()); }
-                else { addSeg(getR(), getT()); addSeg(getL(), getB()); }
+                if ((tl + tr + br + bl) * 0.25 >= threshold) {
+                  nextEdge[lId] = tId; startEdges[segCount++] = lId;
+                  nextEdge[rId] = bId; startEdges[segCount++] = rId;
+                } else {
+                  nextEdge[rId] = tId; startEdges[segCount++] = rId;
+                  nextEdge[lId] = bId; startEdges[segCount++] = lId;
+                }
                 break;
               }
-              case 6: addSeg(getB(), getT()); break;
-              case 7: addSeg(getL(), getT()); break;
-              case 8: addSeg(getT(), getL()); break;
-              case 9: addSeg(getT(), getB()); break;
+              case 6: nextEdge[bId] = tId; startEdges[segCount++] = bId; break;
+              case 7: nextEdge[lId] = tId; startEdges[segCount++] = lId; break;
+              case 8: nextEdge[tId] = lId; startEdges[segCount++] = tId; break;
+              case 9: nextEdge[tId] = bId; startEdges[segCount++] = tId; break;
               case 10: {
-                const avg = (tl + tr + br + bl) * 0.25;
-                if (avg >= threshold) { addSeg(getT(), getR()); addSeg(getB(), getL()); }
-                else { addSeg(getT(), getL()); addSeg(getB(), getR()); }
+                if ((tl + tr + br + bl) * 0.25 >= threshold) {
+                  nextEdge[tId] = rId; startEdges[segCount++] = tId;
+                  nextEdge[bId] = lId; startEdges[segCount++] = bId;
+                } else {
+                  nextEdge[tId] = lId; startEdges[segCount++] = tId;
+                  nextEdge[bId] = rId; startEdges[segCount++] = bId;
+                }
                 break;
               }
-              case 11: addSeg(getT(), getR()); break;
-              case 12: addSeg(getR(), getL()); break;
-              case 13: addSeg(getR(), getB()); break;
-              case 14: addSeg(getB(), getL()); break;
+              case 11: nextEdge[tId] = rId; startEdges[segCount++] = tId; break;
+              case 12: nextEdge[rId] = lId; startEdges[segCount++] = rId; break;
+              case 13: nextEdge[rId] = bId; startEdges[segCount++] = rId; break;
+              case 14: nextEdge[bId] = lId; startEdges[segCount++] = bId; break;
             }
           }
         }
 
-        const loops = [];
-        while (edgeMap.size > 0) {
-          const firstKey = edgeMap.keys().next().value;
-          const firstSeg = edgeMap.get(firstKey);
-          edgeMap.delete(firstKey);
-
-          const pts = [firstSeg.a];
-          let nextKey = firstSeg.b.key;
-          let guard = totalSegs + 2;
-
-          while (nextKey !== firstKey && guard-- > 0) {
-            const seg = edgeMap.get(nextKey);
-            if (!seg) break;
-            edgeMap.delete(nextKey);
-            pts.push(seg.a);
-            nextKey = seg.b.key;
-          }
-
-          if (pts.length >= 4) loops.push(pts);
-        }
-
-        return loops;
-      }
-
-      // Trace smooth closed quadratic curves for all loops into a single path
-      function traceSmoothLoops(loops) {
         ctx.beginPath();
-        for (let l = 0; l < loops.length; l++) {
-          const pts = loops[l];
-          const n = pts.length;
-          const mx0 = (pts[n - 1].x + pts[0].x) * 0.5;
-          const my0 = (pts[n - 1].y + pts[0].y) * 0.5;
-          ctx.moveTo(mx0, my0);
-          for (let i = 0; i < n; i++) {
-            const curr = pts[i];
-            const next = pts[(i + 1) % n];
-            ctx.quadraticCurveTo(curr.x, curr.y, (curr.x + next.x) * 0.5, (curr.y + next.y) * 0.5);
+        let hasLoops = false;
+
+        for (let s = 0; s < segCount; s++) {
+          const startId = startEdges[s];
+          if (nextEdge[startId] === -1) continue;
+
+          let len = 0;
+          let curr = startId;
+          let guard = segCount + 2;
+          while (curr !== -1 && guard-- > 0) {
+            const nxt = nextEdge[curr];
+            nextEdge[curr] = -1;
+            loopX[len] = edgeX[curr];
+            loopY[len] = edgeY[curr];
+            len++;
+            curr = nxt;
+            if (curr === startId) break;
           }
-          ctx.closePath();
+
+          if (len >= 4) {
+            hasLoops = true;
+            const last = len - 1;
+            ctx.moveTo((loopX[last] + loopX[0]) * 0.5, (loopY[last] + loopY[0]) * 0.5);
+            for (let i = 0; i < last; i++) {
+              const cx = loopX[i];
+              const cy = loopY[i];
+              ctx.quadraticCurveTo(cx, cy, (cx + loopX[i + 1]) * 0.5, (cy + loopY[i + 1]) * 0.5);
+            }
+            ctx.quadraticCurveTo(loopX[last], loopY[last], (loopX[last] + loopX[0]) * 0.5, (loopY[last] + loopY[0]) * 0.5);
+            ctx.closePath();
+          }
         }
+
+        return hasLoops;
       }
 
       function getClockMood() {
@@ -930,13 +951,11 @@
         const t = isPaused ? frozenT : getWallSeconds();
         const { lightShift, hueShift } = getClockMood();
 
-        // Prune finished field pulses
         for (let i = pulses.length - 1; i >= 0; i--) {
           if (t - pulses[i].born > 3.2) pulses.splice(i, 1);
         }
 
         if (!isPaused) {
-          // Hold touch disturbance briefly before smooth release
           const desiredInfluence =
             pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
               ? 1
@@ -958,8 +977,6 @@
         const aspectX = width / unit;
         const aspectY = height / unit;
 
-        // Sample unified scalar field across an oversized grid (+1.5 cells outside each edge)
-        // so closed boundary loops close well outside the visible frame
         const targetStep = Math.max(15, Math.min(22, unit / 30));
         const innerCols = Math.max(20, Math.round(width / targetStep));
         const innerRows = Math.max(20, Math.round(height / targetStep));
@@ -969,54 +986,120 @@
         const rows = innerRows + 3;
         const offsetX = -cw * 1.5;
         const offsetY = -ch * 1.5;
+        const vStride = cols + 1;
 
-        const grid = new Array(rows + 1);
-        for (let j = 0; j <= rows; j++) {
-          const row = new Float32Array(cols + 1);
-          const borderY = j === 0 || j === rows;
+        ensureGridBuffers(cols, rows);
+
+        // Precompute frame-level constants once outside the grid loop
+        const warpT1 = t * 0.045 + warpPhase;
+        const warpT2 = -t * 0.04 + warpPhase * 1.3;
+        for (let m = 0; m < modes.length; m++) {
+          modePhases[m] = t * modes[m].speed + modes[m].phase;
+        }
+        const m0 = modes[0], m1 = modes[1], m2 = modes[2], m3 = modes[3], m4 = modes[4];
+        const mp0 = modePhases[0], mp1 = modePhases[1], mp2 = modePhases[2], mp3 = modePhases[3], mp4 = modePhases[4];
+
+        for (let s = 0; s < shoals.length; s++) {
+          shoalX[s] = shoals[s].nx + Math.cos(t * 0.04 + shoals[s].driftPhase) * 0.035;
+          shoalY[s] = shoals[s].ny + Math.sin(t * 0.035 + shoals[s].driftPhase) * 0.035;
+        }
+        const sx0 = shoalX[0], sy0 = shoalY[0], sa0 = shoals[0].amp, si0 = shoalInv2S[0];
+        const sx1 = shoalX[1], sy1 = shoalY[1], sa1 = shoals[1].amp, si1 = shoalInv2S[1];
+
+        const hasPtr = pointer.influence > 0.005;
+        const ptrAmp = -0.42 * pointer.influence;
+        const px = pointer.x;
+        const py = pointer.y;
+        const pulseCount = pulses.length;
+
+        for (let i = 1; i < cols; i++) {
+          const ux = ((offsetX + i * cw) / width - 0.5) * aspectX;
+          colUx[i] = ux;
+          colWarpY[i] = Math.cos(ux * 1.35 + warpT2) * 0.32;
+        }
+
+        // Fill top/bottom border sentinels & inner scalar field
+        grid.fill(-999, 0, vStride);
+        grid.fill(-999, rows * vStride, (rows + 1) * vStride);
+
+        for (let j = 1; j < rows; j++) {
+          const rowOff = j * vStride;
+          grid[rowOff] = -999;
+          grid[rowOff + cols] = -999;
+
           const ny = (offsetY + j * ch) / height;
-          for (let i = 0; i <= cols; i++) {
-            if (borderY || i === 0 || i === cols) {
-              row[i] = -999;
-            } else {
-              const nx = (offsetX + i * cw) / width;
-              row[i] = sampleField(nx, ny, t, aspectX, aspectY);
+          const uy = (ny - 0.5) * aspectY;
+          const rowWarpX = Math.sin(uy * 1.45 + warpT1) * 0.32;
+          const dy0 = (ny - sy0) * aspectY;
+          const dy1 = (ny - sy1) * aspectY;
+          const dy0Sq = dy0 * dy0;
+          const dy1Sq = dy1 * dy1;
+          const pdy = (ny - py) * aspectY;
+          const pdySq = pdy * pdy;
+
+          for (let i = 1; i < cols; i++) {
+            const nx = (offsetX + i * cw) / width;
+            const wx = colUx[i] + rowWarpX;
+            const wy = uy + colWarpY[i];
+
+            let val = (
+              Math.sin(wx * m0.kx + wy * m0.ky + mp0) * m0.amp +
+              Math.sin(wx * m1.kx + wy * m1.ky + mp1) * m1.amp +
+              Math.sin(wx * m2.kx + wy * m2.ky + mp2) * m2.amp +
+              Math.sin(wx * m3.kx + wy * m3.ky + mp3) * m3.amp +
+              Math.sin(wx * m4.kx + wy * m4.ky + mp4) * m4.amp
+            ) * 0.46;
+
+            const dx0 = (nx - sx0) * aspectX;
+            const dx1 = (nx - sx1) * aspectX;
+            val += sa0 * Math.exp(-(dx0 * dx0 + dy0Sq) * si0);
+            val += sa1 * Math.exp(-(dx1 * dx1 + dy1Sq) * si1);
+
+            if (hasPtr) {
+              const pdx = (nx - px) * aspectX;
+              val += ptrAmp * Math.exp(-(pdx * pdx + pdySq) / 0.045);
             }
+
+            for (let p = 0; p < pulseCount; p++) {
+              const pulse = pulses[p];
+              const age = t - pulse.born;
+              if (age < 0 || age > 3.2) continue;
+              const dx = (nx - pulse.nx) * aspectX;
+              const dy = (ny - pulse.ny) * aspectY;
+              const dist = Math.hypot(dx, dy);
+              const waveR = age * 0.24;
+              const diff = dist - waveR;
+              val += Math.sin(diff * 34) * 0.24 * Math.exp(-(diff * diff) / 0.0038) * (1 - age / 3.2);
+            }
+
+            grid[rowOff + i] = val;
           }
-          grid[j] = row;
         }
 
-        // 2. Arp/Matisse flat-ink organic cutouts (stepped iso-bands from the same field)
+        // 2. Arp/Matisse flat-ink organic cutouts
         const bandThresholds = [-0.22, 0.08, 0.36];
-        for (let b = 0; b < bandThresholds.length; b++) {
-          const loops = extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, bandThresholds[b]);
-          if (loops.length === 0) continue;
-          traceSmoothLoops(loops);
-          ctx.fillStyle = hsl(edition.bands[b], 1, lightShift * 0.5, hueShift);
-          ctx.fill('evenodd');
+        for (let b = 0; b < 3; b++) {
+          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, bandThresholds[b])) {
+            ctx.fillStyle = hsl(edition.bands[b], 1, lightShift * 0.5, hueShift);
+            ctx.fill('evenodd');
+          }
         }
 
-        // 3. Crisp bathymetric contour lines tracing the live topography
-        const contourLevels = [
-          { t: -0.36, alpha: 0.14, width: 1 },
-          { t: -0.07, alpha: 0.2, width: 1 },
-          { t: 0.22, alpha: 0.26, width: 1.05 },
-          { t: 0.49, alpha: 0.42, width: 1.15 }
-        ];
+        // 3. Crisp bathymetric contour lines
+        const contourThresholds = [-0.36, -0.07, 0.22, 0.49];
+        const contourAlphas = [0.14, 0.2, 0.26, 0.42];
+        const contourWidths = [1, 1, 1.05, 1.15];
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        for (let c = 0; c < contourLevels.length; c++) {
-          const level = contourLevels[c];
-          const loops = extractContourLoops(grid, cols, rows, cw, ch, offsetX, offsetY, level.t);
-          if (loops.length === 0) continue;
-          traceSmoothLoops(loops);
-          ctx.strokeStyle = hsl(edition.line, level.alpha, lightShift * 0.4, hueShift);
-          ctx.lineWidth = level.width;
-          ctx.stroke();
+        for (let c = 0; c < 4; c++) {
+          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, contourThresholds[c])) {
+            ctx.strokeStyle = hsl(edition.line, contourAlphas[c], lightShift * 0.4, hueShift);
+            ctx.lineWidth = contourWidths[c];
+            ctx.stroke();
+          }
         }
 
-        // 4. Rhythmic rounded tide capsules aligned to the local field tangent
-        // Reuses pre-sampled grid via bilinear derivatives (~75% less math per frame)
+        // 4. Rhythmic rounded tide capsules batched into 6 alpha buckets
         const spacing = Math.max(24, Math.min(34, unit / 19));
         const capCols = Math.floor(width / spacing);
         const capRows = Math.floor(height / spacing);
@@ -1026,8 +1109,7 @@
         const invCwUnit = unit / cw;
         const invChUnit = unit / ch;
 
-        ctx.lineCap = 'round';
-        ctx.lineWidth = 1.65;
+        capCounts.fill(0);
 
         for (let j = 0; j < capRows; j++) {
           const rowShift = (j % 2) * (spacing * 0.5);
@@ -1035,8 +1117,8 @@
           const gyPos = (cy - offsetY) / ch;
           const iy = Math.max(1, Math.min(rows - 2, Math.floor(gyPos)));
           const fy = gyPos - iy;
-          const rowA = grid[iy];
-          const rowB = grid[iy + 1];
+          const rowA = iy * vStride;
+          const rowB = rowA + vStride;
 
           for (let i = -1; i <= capCols; i++) {
             const cx = padX + i * spacing + rowShift;
@@ -1046,12 +1128,11 @@
             const ix = Math.max(1, Math.min(cols - 2, Math.floor(gxPos)));
             const fx = gxPos - ix;
 
-            const v00 = rowA[ix];
-            const v10 = rowA[ix + 1];
-            const v01 = rowB[ix];
-            const v11 = rowB[ix + 1];
+            const v00 = grid[rowA + ix];
+            const v10 = grid[rowA + ix + 1];
+            const v01 = grid[rowB + ix];
+            const v11 = grid[rowB + ix + 1];
 
-            // Iso-contour tangent is perpendicular to gradient: (-dy, dx)
             const gx = ((1 - fy) * (v10 - v00) + fy * (v11 - v01)) * invCwUnit;
             const gy = ((1 - fx) * (v01 - v00) + fx * (v11 - v10)) * invChUnit;
             const slope = Math.hypot(gx, gy);
@@ -1061,13 +1142,36 @@
             const ty = gx / slope;
             const halfLen = Math.min(6.5, 1.8 + slope * 1.9);
             const alpha = Math.min(0.46, 0.08 + slope * 0.14);
+            const bucket = Math.min(CAP_BUCKETS - 1, Math.max(0, Math.floor(((alpha - 0.1) / 0.36) * CAP_BUCKETS)));
 
-            ctx.strokeStyle = hsl(edition.capsule, alpha, lightShift * 0.3, hueShift);
-            ctx.beginPath();
-            ctx.moveTo(cx - tx * halfLen, cy - ty * halfLen);
-            ctx.lineTo(cx + tx * halfLen, cy + ty * halfLen);
-            ctx.stroke();
+            let buf = capCoords[bucket];
+            const cnt = capCounts[bucket];
+            if (cnt + 4 > buf.length) {
+              const grown = new Float32Array(buf.length * 2);
+              grown.set(buf);
+              buf = capCoords[bucket] = grown;
+            }
+            buf[cnt] = cx - tx * halfLen;
+            buf[cnt + 1] = cy - ty * halfLen;
+            buf[cnt + 2] = cx + tx * halfLen;
+            buf[cnt + 3] = cy + ty * halfLen;
+            capCounts[bucket] = cnt + 4;
           }
+        }
+
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.65;
+        for (let b = 0; b < CAP_BUCKETS; b++) {
+          const cnt = capCounts[b];
+          if (cnt === 0) continue;
+          const buf = capCoords[b];
+          ctx.strokeStyle = hsl(edition.capsule, CAP_ALPHAS[b], lightShift * 0.3, hueShift);
+          ctx.beginPath();
+          for (let k = 0; k < cnt; k += 4) {
+            ctx.moveTo(buf[k], buf[k + 1]);
+            ctx.lineTo(buf[k + 2], buf[k + 3]);
+          }
+          ctx.stroke();
         }
 
         // 5. Subtle dry paper tooth
