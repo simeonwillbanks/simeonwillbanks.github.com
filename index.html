@@ -323,16 +323,27 @@
       </button>
       <button type="button" class="control-btn" id="theme-toggle" aria-pressed="false"
         aria-label="Switch to dark theme (shortcut T)">
-        <svg id="theme-icon" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M8.8 7.8 A4.2 4.2 0 0 1 4.2 3.2 A4.2 4.2 0 1 0 8.8 7.8 Z" />
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <g id="icon-moon">
+            <path d="M8.8 7.8 A4.2 4.2 0 0 1 4.2 3.2 A4.2 4.2 0 1 0 8.8 7.8 Z" />
+          </g>
+          <g id="icon-sun" style="display:none">
+            <circle cx="6" cy="6" r="2.7" />
+            <path d="M6 1.1 V2.4 M6 9.6 V10.9 M1.1 6 H2.4 M9.6 6 H10.9 M2.5 2.5 L3.4 3.4 M8.6 8.6 L9.5 9.5 M9.5 2.5 L8.6 3.4 M3.4 8.6 L2.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none" />
+          </g>
         </svg>
         <span id="theme-label">Dark</span>
       </button>
       <button type="button" class="control-btn" id="motion-toggle" aria-pressed="false"
         aria-label="Pause ocean motion (shortcut P)">
-        <svg id="motion-icon" viewBox="0 0 12 12" aria-hidden="true">
-          <rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" />
-          <rect x="7.4" y="1.5" width="2.4" height="9" rx="0.8" />
+        <svg viewBox="0 0 12 12" aria-hidden="true">
+          <g id="icon-pause">
+            <rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" />
+            <rect x="7.4" y="1.5" width="2.4" height="9" rx="0.8" />
+          </g>
+          <g id="icon-play" style="display:none">
+            <path d="M2.5 1.5 L10.2 6 L2.5 10.5 Z" />
+          </g>
         </svg>
         <span id="motion-label">Pause</span>
       </button>
@@ -345,12 +356,16 @@
       const canvas = document.getElementById('ocean');
       const container = document.getElementById('container');
       const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
       const paletteToggle = document.getElementById('palette-toggle');
       const themeToggle = document.getElementById('theme-toggle');
-      const themeIcon = document.getElementById('theme-icon');
+      const iconMoon = document.getElementById('icon-moon');
+      const iconSun = document.getElementById('icon-sun');
       const themeLabel = document.getElementById('theme-label');
       const motionToggle = document.getElementById('motion-toggle');
-      const motionIcon = document.getElementById('motion-icon');
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
       const motionLabel = document.getElementById('motion-label');
       const a11yStatus = document.getElementById('a11y-status');
       const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -500,37 +515,44 @@
       const grainPattern = ctx.createPattern(grainCanvas, 'repeat');
 
       // Daily seeded wave modes + domain warp forming ONE unified scalar tide heightfield
+      const MODE_COUNT = 5;
+      const SHOAL_COUNT = 2;
       const warpPhase = range(0, Math.PI * 2);
-      const modes = [];
-      for (let i = 0; i < 5; i++) {
+      const modeKx = new Float64Array(MODE_COUNT);
+      const modeKy = new Float64Array(MODE_COUNT);
+      const modeBasePhase = new Float64Array(MODE_COUNT);
+      const modeSpeed = new Float64Array(MODE_COUNT);
+      const modeAmp = new Float64Array(MODE_COUNT);
+      const modePhases = new Float64Array(MODE_COUNT);
+
+      for (let i = 0; i < MODE_COUNT; i++) {
         const angle = range(0, Math.PI * 2);
         const freq = range(1.6, 3.8);
-        modes.push({
-          kx: Math.cos(angle) * freq,
-          ky: Math.sin(angle) * freq,
-          phase: range(0, Math.PI * 2),
-          speed: range(0.05, 0.13) * (rand() > 0.5 ? 1 : -1),
-          amp: range(0.22, 0.36)
-        });
+        modeKx[i] = Math.cos(angle) * freq;
+        modeKy[i] = Math.sin(angle) * freq;
+        modeBasePhase[i] = range(0, Math.PI * 2);
+        modeSpeed[i] = range(0.05, 0.13) * (rand() > 0.5 ? 1 : -1);
+        modeAmp[i] = range(0.22, 0.36);
       }
 
-      // Two daily shoal anchors for natural asymmetry & negative space
-      const shoals = [
-        {
-          nx: rand() > 0.5 ? range(0.26, 0.4) : range(0.6, 0.74),
-          ny: rand() > 0.5 ? range(0.28, 0.42) : range(0.58, 0.72),
-          amp: range(0.32, 0.46),
-          sigma: range(0.26, 0.38),
-          driftPhase: range(0, Math.PI * 2)
-        },
-        {
-          nx: range(0.25, 0.75),
-          ny: range(0.25, 0.75),
-          amp: range(-0.34, -0.18),
-          sigma: range(0.24, 0.36),
-          driftPhase: range(0, Math.PI * 2)
-        }
-      ];
+      // Daily shoal anchors for natural asymmetry & negative space
+      const shoalBaseX = new Float64Array(SHOAL_COUNT);
+      const shoalBaseY = new Float64Array(SHOAL_COUNT);
+      const shoalAmp = new Float64Array(SHOAL_COUNT);
+      const shoalInv2S = new Float64Array(SHOAL_COUNT);
+      const shoalDriftPhase = new Float64Array(SHOAL_COUNT);
+      const shoalX = new Float64Array(SHOAL_COUNT);
+      const shoalY = new Float64Array(SHOAL_COUNT);
+
+      for (let i = 0; i < SHOAL_COUNT; i++) {
+        const isFirst = i === 0;
+        shoalBaseX[i] = isFirst ? (rand() > 0.5 ? range(0.26, 0.4) : range(0.6, 0.74)) : range(0.25, 0.75);
+        shoalBaseY[i] = isFirst ? (rand() > 0.5 ? range(0.28, 0.42) : range(0.58, 0.72)) : range(0.25, 0.75);
+        shoalAmp[i] = isFirst ? range(0.32, 0.46) : range(-0.34, -0.18);
+        const sigma = isFirst ? range(0.26, 0.38) : range(0.24, 0.36);
+        shoalInv2S[i] = 1 / (2 * sigma * sigma);
+        shoalDriftPhase[i] = range(0, Math.PI * 2);
+      }
 
       // Wall-clock continuous phase
       const midnightMs = Date.UTC(
@@ -559,9 +581,8 @@
         themeToggle.setAttribute('aria-pressed', String(isDark));
         themeToggle.setAttribute('aria-label', isDark ? 'Switch to light theme (shortcut T)' : 'Switch to dark theme (shortcut T)');
         themeLabel.textContent = isDark ? 'Light' : 'Dark';
-        themeIcon.innerHTML = isDark
-          ? '<circle cx="6" cy="6" r="2.7" /><path d="M6 1.1 V2.4 M6 9.6 V10.9 M1.1 6 H2.4 M9.6 6 H10.9 M2.5 2.5 L3.4 3.4 M8.6 8.6 L9.5 9.5 M9.5 2.5 L8.6 3.4 M3.4 8.6 L2.5 9.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" fill="none" />'
-          : '<path d="M8.8 7.8 A4.2 4.2 0 0 1 4.2 3.2 A4.2 4.2 0 1 0 8.8 7.8 Z" />';
+        iconSun.style.display = isDark ? '' : 'none';
+        iconMoon.style.display = isDark ? 'none' : '';
       }
 
       function setTheme(nextDark, announce = false) {
@@ -592,9 +613,8 @@
         motionToggle.setAttribute('aria-pressed', String(isPaused));
         motionToggle.setAttribute('aria-label', isPaused ? 'Play ocean motion (shortcut P)' : 'Pause ocean motion (shortcut P)');
         motionLabel.textContent = isPaused ? 'Play' : 'Pause';
-        motionIcon.innerHTML = isPaused
-          ? '<path d="M2.5 1.5 L10.2 6 L2.5 10.5 Z" />'
-          : '<rect x="2.2" y="1.5" width="2.4" height="9" rx="0.8" /><rect x="7.4" y="1.5" width="2.4" height="9" rx="0.8" />';
+        iconPlay.style.display = isPaused ? '' : 'none';
+        iconPause.style.display = isPaused ? 'none' : '';
       }
 
       function setPaused(nextPaused, announce = false) {
@@ -747,6 +767,16 @@
       let height = 600;
       let unit = 600;
       let rafId = null;
+      let lastStepMs = performance.now();
+
+      // Physics & rendering constants
+      const PULSE_DURATION = 3.2;
+      const PULSE_SPEED = 0.24;
+      const PULSE_FREQ = 34;
+      const PULSE_AMP = 0.24;
+      const PULSE_BAND_VAR = 0.0038;
+      const CAP_MIN_ALPHA = 0.1;
+      const CAP_ALPHA_SPAN = 0.36;
 
       // Reusable scratch buffers for zero-GC per-frame rendering
       let gridCols = 0;
@@ -765,14 +795,6 @@
       const CAP_ALPHAS = [0.14, 0.2, 0.27, 0.34, 0.4, 0.46];
       const capCoords = Array.from({ length: CAP_BUCKETS }, () => new Float32Array(1024));
       const capCounts = new Int32Array(CAP_BUCKETS);
-
-      const modePhases = new Float64Array(modes.length);
-      const shoalX = new Float64Array(shoals.length);
-      const shoalY = new Float64Array(shoals.length);
-      const shoalInv2S = new Float64Array(shoals.length);
-      for (let i = 0; i < shoals.length; i++) {
-        shoalInv2S[i] = 1 / (2 * shoals[i].sigma * shoals[i].sigma);
-      }
 
       function ensureGridBuffers(cols, rows) {
         if (cols === gridCols && rows === gridRows) return;
@@ -846,19 +868,19 @@
             const bId = hRow1 + i;
             const lId = vRow + i;
 
-            if (idx === 8 || idx === 7 || idx === 4 || idx === 11 || idx === 5 || idx === 10 || idx === 9 || idx === 6) {
+            if (((idx >> 3) ^ (idx >> 2)) & 1) {
               edgeX[tId] = x0 + ((threshold - tl) / (tr - tl)) * cw;
               edgeY[tId] = y0;
             }
-            if (idx === 4 || idx === 11 || idx === 2 || idx === 13 || idx === 5 || idx === 10 || idx === 3 || idx === 12) {
+            if (((idx >> 2) ^ (idx >> 1)) & 1) {
               edgeX[rId] = x1;
               edgeY[rId] = y0 + ((threshold - tr) / (br - tr)) * ch;
             }
-            if (idx === 2 || idx === 13 || idx === 1 || idx === 14 || idx === 5 || idx === 10 || idx === 9 || idx === 6) {
+            if (((idx >> 1) ^ idx) & 1) {
               edgeX[bId] = x0 + ((threshold - bl) / (br - bl)) * cw;
               edgeY[bId] = y1;
             }
-            if (idx === 1 || idx === 14 || idx === 8 || idx === 7 || idx === 5 || idx === 10 || idx === 3 || idx === 12) {
+            if (((idx >> 3) ^ idx) & 1) {
               edgeX[lId] = x0;
               edgeY[lId] = y0 + ((threshold - tl) / (bl - tl)) * ch;
             }
@@ -947,64 +969,39 @@
         };
       }
 
-      function drawFrame() {
-        const t = isPaused ? frozenT : getWallSeconds();
-        const { lightShift, hueShift } = getClockMood();
+      function stepSimulation(nowMs) {
+        const dt = Math.min(0.1, Math.max(0, (nowMs - lastStepMs) * 0.001));
+        lastStepMs = nowMs;
+        if (isPaused) return;
 
-        for (let i = pulses.length - 1; i >= 0; i--) {
-          if (t - pulses[i].born > 3.2) pulses.splice(i, 1);
+        const desiredInfluence =
+          pointer.touchHoldUntil > 0 && nowMs < pointer.touchHoldUntil
+            ? 1
+            : pointer.targetInfluence;
+        if (pointer.touchHoldUntil > 0 && nowMs >= pointer.touchHoldUntil) {
+          pointer.touchHoldUntil = 0;
+          pointer.targetInfluence = 0;
         }
 
-        if (!isPaused) {
-          const desiredInfluence =
-            pointer.touchHoldUntil > 0 && performance.now() < pointer.touchHoldUntil
-              ? 1
-              : pointer.targetInfluence;
-          if (pointer.touchHoldUntil > 0 && performance.now() >= pointer.touchHoldUntil) {
-            pointer.touchHoldUntil = 0;
-            pointer.targetInfluence = 0;
-          }
+        const posLerp = 1 - Math.exp(-3.7 * dt);
+        const infLerp = 1 - Math.exp(-3.08 * dt);
+        pointer.x += (pointer.tx - pointer.x) * posLerp;
+        pointer.y += (pointer.ty - pointer.y) * posLerp;
+        pointer.influence += (desiredInfluence - pointer.influence) * infLerp;
+      }
 
-          pointer.x += (pointer.tx - pointer.x) * 0.06;
-          pointer.y += (pointer.ty - pointer.y) * 0.06;
-          pointer.influence += (desiredInfluence - pointer.influence) * 0.05;
-        }
-
-        // 1. Flat matte screenprint ocean ground
-        ctx.fillStyle = hsl(edition.ground, 1, lightShift * 0.3, hueShift);
-        ctx.fillRect(0, 0, width, height);
-
-        const aspectX = width / unit;
-        const aspectY = height / unit;
-
-        const targetStep = Math.max(15, Math.min(22, unit / 30));
-        const innerCols = Math.max(20, Math.round(width / targetStep));
-        const innerRows = Math.max(20, Math.round(height / targetStep));
-        const cw = width / innerCols;
-        const ch = height / innerRows;
-        const cols = innerCols + 3;
-        const rows = innerRows + 3;
-        const offsetX = -cw * 1.5;
-        const offsetY = -ch * 1.5;
+      function fillFieldGrid(t, cols, rows, cw, ch, offsetX, offsetY, aspectX, aspectY) {
         const vStride = cols + 1;
-
-        ensureGridBuffers(cols, rows);
-
-        // Precompute frame-level constants once outside the grid loop
         const warpT1 = t * 0.045 + warpPhase;
         const warpT2 = -t * 0.04 + warpPhase * 1.3;
-        for (let m = 0; m < modes.length; m++) {
-          modePhases[m] = t * modes[m].speed + modes[m].phase;
-        }
-        const m0 = modes[0], m1 = modes[1], m2 = modes[2], m3 = modes[3], m4 = modes[4];
-        const mp0 = modePhases[0], mp1 = modePhases[1], mp2 = modePhases[2], mp3 = modePhases[3], mp4 = modePhases[4];
 
-        for (let s = 0; s < shoals.length; s++) {
-          shoalX[s] = shoals[s].nx + Math.cos(t * 0.04 + shoals[s].driftPhase) * 0.035;
-          shoalY[s] = shoals[s].ny + Math.sin(t * 0.035 + shoals[s].driftPhase) * 0.035;
+        for (let m = 0; m < MODE_COUNT; m++) {
+          modePhases[m] = t * modeSpeed[m] + modeBasePhase[m];
         }
-        const sx0 = shoalX[0], sy0 = shoalY[0], sa0 = shoals[0].amp, si0 = shoalInv2S[0];
-        const sx1 = shoalX[1], sy1 = shoalY[1], sa1 = shoals[1].amp, si1 = shoalInv2S[1];
+        for (let s = 0; s < SHOAL_COUNT; s++) {
+          shoalX[s] = shoalBaseX[s] + Math.cos(t * 0.04 + shoalDriftPhase[s]) * 0.035;
+          shoalY[s] = shoalBaseY[s] + Math.sin(t * 0.035 + shoalDriftPhase[s]) * 0.035;
+        }
 
         const hasPtr = pointer.influence > 0.005;
         const ptrAmp = -0.42 * pointer.influence;
@@ -1018,7 +1015,6 @@
           colWarpY[i] = Math.cos(ux * 1.35 + warpT2) * 0.32;
         }
 
-        // Fill top/bottom border sentinels & inner scalar field
         grid.fill(-999, 0, vStride);
         grid.fill(-999, rows * vStride, (rows + 1) * vStride);
 
@@ -1030,10 +1026,6 @@
           const ny = (offsetY + j * ch) / height;
           const uy = (ny - 0.5) * aspectY;
           const rowWarpX = Math.sin(uy * 1.45 + warpT1) * 0.32;
-          const dy0 = (ny - sy0) * aspectY;
-          const dy1 = (ny - sy1) * aspectY;
-          const dy0Sq = dy0 * dy0;
-          const dy1Sq = dy1 * dy1;
           const pdy = (ny - py) * aspectY;
           const pdySq = pdy * pdy;
 
@@ -1042,18 +1034,17 @@
             const wx = colUx[i] + rowWarpX;
             const wy = uy + colWarpY[i];
 
-            let val = (
-              Math.sin(wx * m0.kx + wy * m0.ky + mp0) * m0.amp +
-              Math.sin(wx * m1.kx + wy * m1.ky + mp1) * m1.amp +
-              Math.sin(wx * m2.kx + wy * m2.ky + mp2) * m2.amp +
-              Math.sin(wx * m3.kx + wy * m3.ky + mp3) * m3.amp +
-              Math.sin(wx * m4.kx + wy * m4.ky + mp4) * m4.amp
-            ) * 0.46;
+            let modeSum = 0;
+            for (let m = 0; m < MODE_COUNT; m++) {
+              modeSum += Math.sin(wx * modeKx[m] + wy * modeKy[m] + modePhases[m]) * modeAmp[m];
+            }
+            let val = modeSum * 0.46;
 
-            const dx0 = (nx - sx0) * aspectX;
-            const dx1 = (nx - sx1) * aspectX;
-            val += sa0 * Math.exp(-(dx0 * dx0 + dy0Sq) * si0);
-            val += sa1 * Math.exp(-(dx1 * dx1 + dy1Sq) * si1);
+            for (let s = 0; s < SHOAL_COUNT; s++) {
+              const dx = (nx - shoalX[s]) * aspectX;
+              const dy = (ny - shoalY[s]) * aspectY;
+              val += shoalAmp[s] * Math.exp(-(dx * dx + dy * dy) * shoalInv2S[s]);
+            }
 
             if (hasPtr) {
               const pdx = (nx - px) * aspectX;
@@ -1063,43 +1054,20 @@
             for (let p = 0; p < pulseCount; p++) {
               const pulse = pulses[p];
               const age = t - pulse.born;
-              if (age < 0 || age > 3.2) continue;
+              if (age < 0 || age > PULSE_DURATION) continue;
               const dx = (nx - pulse.nx) * aspectX;
               const dy = (ny - pulse.ny) * aspectY;
-              const dist = Math.hypot(dx, dy);
-              const waveR = age * 0.24;
-              const diff = dist - waveR;
-              val += Math.sin(diff * 34) * 0.24 * Math.exp(-(diff * diff) / 0.0038) * (1 - age / 3.2);
+              const diff = Math.hypot(dx, dy) - age * PULSE_SPEED;
+              val += Math.sin(diff * PULSE_FREQ) * PULSE_AMP * Math.exp(-(diff * diff) / PULSE_BAND_VAR) * (1 - age / PULSE_DURATION);
             }
 
             grid[rowOff + i] = val;
           }
         }
+      }
 
-        // 2. Arp/Matisse flat-ink organic cutouts
-        const bandThresholds = [-0.22, 0.08, 0.36];
-        for (let b = 0; b < 3; b++) {
-          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, bandThresholds[b])) {
-            ctx.fillStyle = hsl(edition.bands[b], 1, lightShift * 0.5, hueShift);
-            ctx.fill('evenodd');
-          }
-        }
-
-        // 3. Crisp bathymetric contour lines
-        const contourThresholds = [-0.36, -0.07, 0.22, 0.49];
-        const contourAlphas = [0.14, 0.2, 0.26, 0.42];
-        const contourWidths = [1, 1, 1.05, 1.15];
-        ctx.lineJoin = 'round';
-        ctx.lineCap = 'round';
-        for (let c = 0; c < 4; c++) {
-          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, contourThresholds[c])) {
-            ctx.strokeStyle = hsl(edition.line, contourAlphas[c], lightShift * 0.4, hueShift);
-            ctx.lineWidth = contourWidths[c];
-            ctx.stroke();
-          }
-        }
-
-        // 4. Rhythmic rounded tide capsules batched into 6 alpha buckets
+      function drawTideCapsules(cols, rows, cw, ch, offsetX, offsetY, lightShift, hueShift) {
+        const vStride = cols + 1;
         const spacing = Math.max(24, Math.min(34, unit / 19));
         const capCols = Math.floor(width / spacing);
         const capRows = Math.floor(height / spacing);
@@ -1142,7 +1110,7 @@
             const ty = gx / slope;
             const halfLen = Math.min(6.5, 1.8 + slope * 1.9);
             const alpha = Math.min(0.46, 0.08 + slope * 0.14);
-            const bucket = Math.min(CAP_BUCKETS - 1, Math.max(0, Math.floor(((alpha - 0.1) / 0.36) * CAP_BUCKETS)));
+            const bucket = Math.min(CAP_BUCKETS - 1, Math.max(0, Math.floor(((alpha - CAP_MIN_ALPHA) / CAP_ALPHA_SPAN) * CAP_BUCKETS)));
 
             let buf = capCoords[bucket];
             const cnt = capCounts[bucket];
@@ -1173,6 +1141,60 @@
           }
           ctx.stroke();
         }
+      }
+
+      function drawFrame() {
+        const t = isPaused ? frozenT : getWallSeconds();
+        const { lightShift, hueShift } = getClockMood();
+
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          if (t - pulses[i].born > PULSE_DURATION) pulses.splice(i, 1);
+        }
+
+        // 1. Flat matte screenprint ocean ground
+        ctx.fillStyle = hsl(edition.ground, 1, lightShift * 0.3, hueShift);
+        ctx.fillRect(0, 0, width, height);
+
+        const aspectX = width / unit;
+        const aspectY = height / unit;
+        const targetStep = Math.max(15, Math.min(22, unit / 30));
+        const innerCols = Math.max(20, Math.round(width / targetStep));
+        const innerRows = Math.max(20, Math.round(height / targetStep));
+        const cw = width / innerCols;
+        const ch = height / innerRows;
+        const cols = innerCols + 3;
+        const rows = innerRows + 3;
+        const offsetX = -cw * 1.5;
+        const offsetY = -ch * 1.5;
+
+        ensureGridBuffers(cols, rows);
+        fillFieldGrid(t, cols, rows, cw, ch, offsetX, offsetY, aspectX, aspectY);
+
+        // 2. Arp/Matisse flat-ink organic cutouts
+        const bandThresholds = [-0.22, 0.08, 0.36];
+        for (let b = 0; b < 3; b++) {
+          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, bandThresholds[b])) {
+            ctx.fillStyle = hsl(edition.bands[b], 1, lightShift * 0.5, hueShift);
+            ctx.fill('evenodd');
+          }
+        }
+
+        // 3. Crisp bathymetric contour lines
+        const contourThresholds = [-0.36, -0.07, 0.22, 0.49];
+        const contourAlphas = [0.14, 0.2, 0.26, 0.42];
+        const contourWidths = [1, 1, 1.05, 1.15];
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (let c = 0; c < 4; c++) {
+          if (traceContours(cols, rows, cw, ch, offsetX, offsetY, contourThresholds[c])) {
+            ctx.strokeStyle = hsl(edition.line, contourAlphas[c], lightShift * 0.4, hueShift);
+            ctx.lineWidth = contourWidths[c];
+            ctx.stroke();
+          }
+        }
+
+        // 4. Rhythmic rounded tide capsules batched into 6 alpha buckets
+        drawTideCapsules(cols, rows, cw, ch, offsetX, offsetY, lightShift, hueShift);
 
         // 5. Subtle dry paper tooth
         if (grainPattern) {
@@ -1181,15 +1203,17 @@
         }
       }
 
-      function tick() {
+      function tick(nowMs) {
         rafId = null;
         if (document.hidden || isPaused) return;
+        stepSimulation(nowMs);
         drawFrame();
         rafId = requestAnimationFrame(tick);
       }
 
       function startLoop() {
         if (isPaused || document.hidden || rafId !== null) return;
+        lastStepMs = performance.now();
         rafId = requestAnimationFrame(tick);
       }
 
@@ -1212,7 +1236,7 @@
 
       if (!isPaused) {
         // Subtle opening ripple signals interactivity on first load
-        pulses.push({ nx: shoals[0].nx, ny: shoals[0].ny, born: getWallSeconds() + 0.35 });
+        pulses.push({ nx: shoalBaseX[0], ny: shoalBaseY[0], born: getWallSeconds() + 0.35 });
         startLoop();
       }
     })();
